@@ -95,6 +95,14 @@
       "bytes": 5742397,
       "sha256": "1a388283c461cd5a66a2d9f360994c9e6184bfaaf1844d82a73e0b2052e8d48f"
     },
+    "Plaza46": {
+      "paths": [
+        "output/hero44/Campus/Content/Plaza46"
+      ],
+      "count": 12,
+      "bytes": 20133508,
+      "sha256": "ee63d8455618691b587366d81d32af908ee703d451f1bab083c2c2711729114d"
+    },
     "editable": {
       "paths": [
         "output/hero44/Studio/Content/Hero/MC_Lin.uasset"

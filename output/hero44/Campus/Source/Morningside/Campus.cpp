@@ -49,6 +49,10 @@ FVector ToWorld(double X, double Y, double Z)
 }
 
 #include "DistrictDetails.inl"
+#include "Garden46.inl"
+#include "LowDoor46.inl"
+#include "Quarry46.inl"
+#include "Stringer46.inl"
 
 double FFootprint::DistanceSq(const FVector2D& P) const
 {
@@ -150,6 +154,12 @@ void ACampusGameMode::SunAndSky()
     Sun->ContactShadowCastingIntensity=.62f;
 
     auto* DomeMaterial = LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Dusk39/M_Horizon.M_Horizon"));
+    if(!FParse::Param(FCommandLine::Get(),TEXT("Classic46")))
+        if(auto* Day=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Plaza46/M_Air46.M_Air46")))
+        {
+            DomeMaterial=Day;
+            UE_LOG(LogTemp,Display,TEXT("Plaza46 sky registered"));
+        }
     if (DomeMaterial)
     {
         auto* Dome = World->SpawnActor<AStaticMeshActor>()->GetStaticMeshComponent();
@@ -438,6 +448,12 @@ bool ACampusGameMode::ImportScene(const FString& File)
     PlazaFinish45.Reset();
     bool HasGranite45=false;
     int32 Cheeks45[2]={};
+    const bool bPlaza46=!FParse::Param(FCommandLine::Get(),TEXT("Classic46"));
+    FGarden46 Garden(Site,bPlaza46);
+    FQuarry46 Quarry(Site,bPlaza46);
+    TArray<FVector> PlazaBase46;
+    int32 StringerCount46=0;
+    FLowDoor46 Door(Site,bPlaza46,Doc["meshes"]);
     for (const auto& M : Doc["meshes"].GetArray())
     {
         if (!M.IsObject() || !M.HasMember("vertices") || !M.HasMember("indices") ||
@@ -450,7 +466,7 @@ bool ACampusGameMode::ImportScene(const FString& File)
         HasGranite45|=ObjectName==TEXT("Low • Granite flights");
         if (Mat==TEXT("BrickBrown") && ObjectName.Contains(TEXT("Butler")) && ObjectName.Contains(TEXT("Level")))
             Mat=TEXT("WalnutWood");
-        if (Mat==TEXT("Columbia_LeadGlass") && ObjectName.Contains(TEXT("Rotunda")))
+        if (!bPlaza46 && Mat==TEXT("Columbia_LeadGlass") && ObjectName.Contains(TEXT("Rotunda")))
             Mat=TEXT("Vault");
         const auto Style=Materials.FindRef(Mat);
         auto* Shader = Style.Shader;
@@ -471,6 +487,10 @@ bool ACampusGameMode::ImportScene(const FString& File)
             Positions.Add(ToWorld(V[J].GetDouble(), V[J+1].GetDouble(), V[J+2].GetDouble()));
         }
 
+        Door.Set(ObjectName,Mat,Positions,M,bSolid);
+        Quarry.Select(ObjectName,Mat,bSolid,Shader);
+        const bool Refinish=Quarry.Material!=FQuarry46::Original;
+        if(Garden.Prepare(ObjectName,Mat,Positions,M,Shader))continue;
         FIntPoint Tile(MAX_int32, MAX_int32);
         if(Mat.StartsWith(TEXT("Survey lamp"))||Mat==TEXT("Columbia_Opal")|| (Mat==TEXT("Glow")&&!ObjectName.Contains(TEXT("Level")))){
             const int32 LampType=Mat.StartsWith(TEXT("Survey"))?2:1;
@@ -494,7 +514,7 @@ bool ACampusGameMode::ImportScene(const FString& File)
         const bool Residence=Ordinary||Mat.StartsWith(TEXT("Survey 113th glass"))|| (Mat.StartsWith(TEXT("Survey glass"))&&ObjectName.StartsWith(TEXT("Morningside Drive")));
         if(Mosaic)Colors39+=I.Size()/3;
 
-        if (M.HasMember("anchors") && M["anchors"].IsArray())
+        if (!Garden.ReplacedSprays && M.HasMember("anchors") && M["anchors"].IsArray())
         {
             FRandomStream Spray(1754);
             int32 Fans = 0;
@@ -557,6 +577,8 @@ bool ACampusGameMode::ImportScene(const FString& File)
         }
         // The web uses two-sided sheets for thin, open, non-walkable roof trim.
         const bool Grade38=ObjectName.StartsWith(TEXT("District • Terrain / "));
+        const bool Stringer=bPlaza46 && ObjectName==TEXT("Low • Granite flights") &&
+            (Mat==TEXT("Flight granite 176")||Mat==TEXT("Flight granite 200"));
         const bool bRoofLayer35 = !bSolid && ObjectName.EndsWith(TEXT("30 pavilions"));
         const bool bDoorGlass36=ObjectName.EndsWith(TEXT("Entry glass"));
         const bool bDoor36=bDoorGlass36 || ObjectName.EndsWith(TEXT("400 West 113th"));
@@ -575,10 +597,19 @@ bool ACampusGameMode::ImportScene(const FString& File)
         {
             for (unsigned K = 0; K < 3; ++K)
                 if (!I[J+K].IsInt() || !Positions.IsValidIndex(I[J+K].GetInt())) return false;
-            const FVector A = Positions[I[J].GetInt()], B = Positions[I[J+1].GetInt()], C = Positions[I[J+2].GetInt()];
+            const FVector A=Positions[I[J].GetInt()];
+            FVector B=Positions[I[J+1].GetInt()], C=Positions[I[J+2].GetInt()];
+            const bool Flip=Stringer && ReverseStringer46(A,B,C);
+            if(Flip){Swap(B,C);++StringerCount46;}
             if(Grade38&&FSurveyRoads::Park38((A.X+B.X+C.X)/3.,(A.Y+B.Y+C.Y)/3.)){++Retired38;continue;}
             const FVector Normal = ((C - A) ^ (B - A)).GetSafeNormal();
             if (Normal.IsNearlyZero()) continue;
+            if(Quarry.Material==FQuarry46::Jura && Normal.Z>.94)
+            {
+                PlazaBase46.Add(A);
+                PlazaBase46.Add(B);
+                PlazaBase46.Add(C);
+            }
             if(Plaza45 && FMath::Abs(Normal.Z)>.94)
             {
                 PlazaFinish45.Add(A);
@@ -614,6 +645,7 @@ bool ACampusGameMode::ImportScene(const FString& File)
             {
                 Tile = T;
                 Key = FString::Printf(TEXT("%d_%d_%d_%s"), T.X, T.Y, int(bSolid), *Mat);
+                if(Refinish)Key=FString::Printf(TEXT("46_%d_"),int(Quarry.Material))+Key;
                 if(Layer36==1)Key=TEXT("36R_")+Key;
                 if(Layer36==2)Key=TEXT("36H_")+Key;
                 PrevLayer36=Layer36;
@@ -625,6 +657,7 @@ bool ACampusGameMode::ImportScene(const FString& File)
             FProcMeshVertex Vertex;
             const FVector U = (Normal ^ (FMath::Abs(Normal.Z) < .79 ? FVector::UpVector : FVector::ForwardVector)).GetSafeNormal();
             const FVector Down = Normal ^ U;
+            if(Refinish)Quarry.Begin(A,B,C,Normal,U);
             auto Corner=[](const FVector& P,int Axis)->double{return Axis==1?P.Y:P.X;};
             const int Axis=FMath::Abs(Normal.X)>FMath::Abs(Normal.Y)?1:2;
             const auto L=FMath::Min3(Corner(A,Axis),Corner(B,Axis),Corner(C,Axis));
@@ -637,7 +670,7 @@ bool ACampusGameMode::ImportScene(const FString& File)
 
             for (unsigned K=0; K<3; ++K)
             {
-                const int32 Index=I[J+K].GetInt();
+                const int32 Index=I[J+(Flip && K?3-K:K)].GetInt();
                 const FVector& P=Positions[Index];
                 Vertex.Normal = Style.bSculpture && (Normals[Index]|Normal) > .52 ? Normals[Index] : Normal;
                 Vertex.Tangent = FProcMeshTangent(U, false);
@@ -669,6 +702,8 @@ bool ACampusGameMode::ImportScene(const FString& File)
                     Vertex.Color=FLinearColor::FromSRGBColor(Tint39).ToFColor(false);
                 }
                 Vertex.Position = Layer36==1?P-Spindle36:P;
+                Garden.Vertex(Vertex,Index);
+                if(Refinish)Quarry.Paint(Vertex);
                 Section->SectionLocalBox += Vertex.Position;
                 Section->ProcIndexBuffer.Add(Section->ProcVertexBuffer.Add(Vertex));
             }
@@ -691,6 +726,10 @@ bool ACampusGameMode::ImportScene(const FString& File)
             if (bSolid) ++SolidTriangles;
         }
     }
+    Garden.Finish();
+    UE_LOG(LogTemp,Display,TEXT("Plaza46 inward stringer faces=%d"),StringerCount46);
+    Door.Finish(Materials);
+    Quarry.Inscription(Site,Materials.FindRef(TEXT("Columbia_Bronze")).Shader,PlazaBase46);
     // Older stair exports removed both inside faces of the raised terraces.
     // Rejoin the existing edges from the source mesh, only on missing sides.
     if(HasGranite45&&Materials.Contains(TEXT("CutStone")))
@@ -699,7 +738,9 @@ bool ACampusGameMode::ImportScene(const FString& File)
         constexpr double X[]={4000.,4400.,4800.,5050.,5400.};
         constexpr double Z[]={686.,677.,635.2,635.2,600.};
         const FString Name45=TEXT("Terrace returns");
-        BatchMaterials.Add(Name45,Surface.Shader);
+        auto* ReturnShader=Surface.Shader;
+        Quarry.Select(TEXT("Ground • Terraces"),TEXT("CutStone"),true,ReturnShader);
+        BatchMaterials.Add(Name45,ReturnShader);
         FProcMeshSection Returns;
         Returns.bEnableCollision=true;
         for(int Side=0;Side<2;++Side)
@@ -718,6 +759,11 @@ bool ACampusGameMode::ImportScene(const FString& File)
                     V.Tangent=FProcMeshTangent(FVector::XAxisVector,false);
                     V.UV0=FVector2D(V.Position.X,Sign*V.Position.Z)/Surface.Tile;
                     V.Color=FColor::White;
+                    if(Quarry.Material==FQuarry46::Wall)
+                    {
+                        Quarry.Begin(V.Position,V.Position,V.Position,V.Normal,FVector::XAxisVector);
+                        Quarry.Paint(V);
+                    }
                     Returns.SectionLocalBox+=V.Position;
                     Returns.ProcVertexBuffer.Add(V);
                 }

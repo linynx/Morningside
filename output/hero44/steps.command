@@ -2,7 +2,7 @@
 # Run from Finder or bash. Output stays outside the public repository.
 set -eu
 cd "$(dirname "$0")/../.."
-p="$PWD/output/steps45"
+p="${STEPS_OUTPUT:-$PWD/output/steps45}"
 uv run --frozen python -B output/hero44/assets.py --check
 export HERO_HOUR=14.67 HERO_START=1 UE_WIDTH=1360 UE_HEIGHT=850
 run_steps() {
@@ -15,6 +15,10 @@ run_steps() {
         -benchmark -fps=30 -RenderOffscreen -ForceRes -Freeze39 -CampusClean \
         "-Steps45=$p/$name" "-abslog=$p/$name-native.log" "$@" >"$p/$name.log" 2>&1
     grep -q 'Steps45 terrace wall traces=8/8' "$p/$name.log"
+    if grep -Eiq 'failed to compile material|fatal error|LogTemp: Error:|default material will be used' "$p/$name.log"; then
+        echo "Check $p/$name.log"
+        exit 1
+    fi
     local flags=("$check")
     if [[ "$check" = "--landings" ]]; then flags+=(--stops); fi
     uv run --frozen python -B output/hero44/footcheck.py "$p/$name.log" "${flags[@]}"

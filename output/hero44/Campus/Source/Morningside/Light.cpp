@@ -72,6 +72,36 @@ void ACampusGameMode::Init39(){
     Spot(Pt39(310.7,-208.8+Side*4.8,-1.17),Pt39(305.,-208.8+Side*4.8,10.),2230.,10.,28.,{1.,.62,.35});
     Spot(Pt39(152.,-329.1+Side*3.78,-.72),Pt39(166.,-329.1+Side*4.,17.),3450.,14.,28.,{1.,.67,.39});
  }
+ if(!FParse::Param(FCommandLine::Get(),TEXT("Classic46")))
+ {
+    // Model the luminous areas in the references. Position, output and
+    // shutdown schedule are game parameters rather than fixture records.
+    auto Court=[&](FVector At,FVector Aim,double Range,double Inner,double Outer,
+                   float Candela,FLinearColor Hue)
+    {
+        Spot(At,Aim,Range,Inner,Outer,Hue);
+        auto* Lamp=Facade39.Pop();
+        Lamp->SetSourceRadius(32.f);
+        Lamp->SetSpecularScale(.36f);
+        Lamp->SetMaxDrawDistance(24500.f);
+        Lamp->SetMaxDistanceFadeRange(4000.f);
+        Court46.Add(Lamp);
+        Candelas46.Add(Candela);
+    };
+    for(int I=-4;I<=4;I+=2)
+        Court(Pt39(I*3.02,72.98,9.33),Pt39(I*3.02,76.31,16.92),1780.,24.,48.,245.f,{1.,.59,.283});
+    for(double S:{-1.,1.})
+    {
+        Court(Pt39(S*9.5,59.13,10.74),Pt39(S*9.2,72.06,16.17),3020.,19.,49.,389.f,{1.,.748,.48});
+        Court(Pt39(S*14.,60.,12.56),Pt39(S*5.5,51.,5.25),2730.,26.,71.,371.f,{1.,.633,.363});
+        Court(Pt39(S*21.77,37.28,9.15),Pt39(S*9.2,41.82,3.5),3160.,24.,64.,469.f,{1.,.656,.321});
+        Court(Pt39(S*18.3,34.74,8.89),Pt39(S*22.9,30.8,3.64),1570.,23.,64.,141.f,{1.,.741,.49});
+        Court(Pt39(S*10.8,27.6,9.2),Pt39(S*5.2,44.5,3.75),3450.,23.,58.,366.f,{1.,.723,.426});
+    }
+    Court(Pt39(0,55.17,12.13),Pt39(0,71.16,22.81),3550.,20.,47.,428.f,{1.,.758,.54});
+    Court(Pt39(-2.97,36.26,6.87),Pt39(0,46.68,8.12),1910.,12.,34.,117.f,{1.,.745,.5});
+    UE_LOG(LogTemp,Display,TEXT("Plaza46 clocked lights=%d"),Court46.Num());
+ }
  Sun39->ContactShadowLength=.045f;
  Sun39->ContactShadowCastingIntensity=.74f;
  Light39(FVector(-26000,25000,0),true);
@@ -111,7 +141,14 @@ void ACampusGameMode::Light39(const FVector& Spot,bool Jump){
    G.bOverride_BloomIntensity=true;
    G.BloomIntensity=.43f+.35f*Lit;
    G.BloomThreshold=1.72f-Lit*.94f;
-   G.AutoExposureBias=-.035f+.23f*Night;
+   static const bool Studio46=!FParse::Param(FCommandLine::Get(),TEXT("Classic46"));
+   G.AutoExposureBias=-.035f+.23f*Night-(Studio46?.275f*Day-.39f*Night:0.);
+   if(Studio46)
+   {
+       Air39->SetFogDensity(.036f-.013f*Day+.014f*Night+.014f*Evening);
+       Sky39->SetIntensity(.203+1.32*Day+.4*Evening+.164*Night);
+       G.ColorSaturation=FVector4(.96,.94,.95,.92+.067*Day);
+   }
    G.ColorContrast=FVector4(1.,1.,1.,1.035-.028*Lit);
    for(auto* V:Bulbs39)V->SetScalarParameterValue(TEXT("Emission"),.19+7.31*Lit);
    for(int32 I=0;I<Glass39.Num();I++){
@@ -122,6 +159,8 @@ void ACampusGameMode::Light39(const FVector& Spot,bool Jump){
    }
    const double Luminance[]={975.,226.,156.,364.};
    for(int32 I=0;I<Facade39.Num();I++) Facade39[I]->SetIntensity(Luminance[I%4]*Lit*(1.-.87*Shift));
+   for(int32 I=0;I<Court46.Num();I++)
+       Court46[I]->SetIntensity(Candelas46[I]*Lit*(1.-.64*Shift));
    Prior39=Hour39;
    const FLinearColor Water=Color39({.099,.135,.165},{1.,1.,1.},Smooth39(-.24,.05,H));
    for(auto* M:Flow39)M->SetVectorParameterValue(TEXT("Exposure39"),Water);

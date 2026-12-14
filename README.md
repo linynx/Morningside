@@ -49,6 +49,17 @@ uv run --frozen python -B output/hero44/assets.py --check
 
 [检测脚本](output/hero44/footcheck.py) 独立读取渲染网格，将鞋体顶点和穿过石材倒角的网格边投影到踏面。按 30 Hz 测试，鞋跟与前掌须在同一级连续贴地至少 5 帧，稳定区滑移不超过 2 厘米，穿入不超过 1 厘米，支撑脚间隙不超过 1.5 厘米。静止起点载入后的短暂下落单独报告。测试覆盖固定直行路径，转身、斜向和自由跳跃仍需另测。
 
+## Low Plaza 的石材、绿化和门廊
+
+运行 `"./Play Hero.command"` 后，从广场朝 Alma Mater 走，上台阶到 Low Library 正门。接近时两扇铜门自动开启，停在门槛上时保持开启，离开后合拢。这是游戏交互设计。门内沿用已有的简化场景，本次没有增建未经核实的房间。要查看夜间照明，可用 `HERO_HOUR=21.12 "./Play Hero.command"` 启动。
+
+- 参照[哥大 2026 年广场修缮记录与完工照片](https://operations.cufo.columbia.edu/news/columbia-university-completes-full-renovation-low-plaza)重做红砖人字铺装、顺铺边框、浅色石面和 McKim 纪念石。对照[上段台阶修复资料](https://designconstruct.cufo.columbia.edu/content/low-steps-restoration-between-alma-mater-and-low-library)，按场景中已有的 739 块踏步分别处理石纹、倒角和竖面，修复东侧扶手下方的缺面。石块数量、砖缝、题字尺寸及位置来自模型与照片估算。
+- [树冠生成](output/hero44/Campus/Source/Morningside/Garden46.inl) 沿用场景树位，补充近处的侧枝和细叶。[照明](output/hero44/Campus/Source/Morningside/Light.cpp) 根据游戏时间调节柱廊、台阶与铜像附近的灯光。树形和灯位未经现场测绘。
+- 在已有本地资产的工程里运行 `bash output/hero44/plaza46.command`，再打开 [output/plaza46/index.html](output/plaza46/index.html)。脚本以同一时刻和机位分别采集关闭本轮改动的版本（`-Classic46`）与当前版本，共 21 对截图，另测门廊往返。拖动分界线比较，按 A 或 D 切换。GitHub 只保存页面模板，截图和日志留在本机。
+- [几何检查](output/hero44/quarry_check.py) 读取原始场景网格。[画面和门廊检查](output/hero44/plaza_check.py) 核对截图序列、加载日志和门扇碰撞。两者均无法验证校园实景精度。
+
+重新制作本轮资产时，在现有 Campus 工程的 UE Python 中分别运行 `output/hero44/` 下的 `leaves46.py`、`mineral46.py` 和 `clouds46.py`。前者读取 `output/leaf-garden/` 下的 `oak-fine.png` 和 `cherry.png`。后两者读取 `output/plaza46/` 下的 Poly Haven CC0 [花岗岩贴图](https://polyhaven.com/a/granite_tile_03)（2K 的 `granite_diff.jpg`、`granite_nor_dx.jpg`、`granite_rough.jpg`）和 [4K 日间天空](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky)（`Sky46.hdr`）。另在工程根目录运行 `uv run --frozen python -B output/hero44/dedication46.py` 生成题字网格。常规游玩不需要重做这些资产。
+
 ## 角色与回归测试
 
 - 现有主角是虚构的青年林屿。用 `assets.py --check --studio` 同时核对可编辑的角色源工程。正常游玩和测试无需重新提交角色。

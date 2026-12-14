@@ -195,6 +195,13 @@ void AVisitor::BeginPlay()
     Target39=Game->Hour39;
     if(!Album39.IsEmpty()){bFirstPerson=true;Run39=false;Visit38(16);}
     Boot42();
+    FParse::Value(FCommandLine::Get(),TEXT("CheckDoors46="),CheckPath46);
+    if(FParse::Value(FCommandLine::Get(),TEXT("Survey46="),Survey46) && !Survey46.IsEmpty())
+    {
+        IFileManager::Get().MakeDirectory(*Survey46,true);
+        Run39=false;
+        bShowHud=false;
+    }
 
     if (!FParse::Param(FCommandLine::Get(),TEXT("nosound")) || !Proof37.IsEmpty() || !Movie38.IsEmpty()) StartAmbience();
     if (bTesting && Game)
@@ -812,7 +819,9 @@ void AVisitor::Tick(float Dt)
         }
         if (ShotFrames > 153) FPlatformMisc::RequestExit(false);
     }
-    if(TestSteps45)TickSteps45(Dt);
+    if(!CheckPath46.IsEmpty())CheckDoors46(Dt,Frame39++);
+    else if(!Survey46.IsEmpty())Observe46(Frame39++);
+    else if(TestSteps45)TickSteps45(Dt);
     else if(HeroTestTime42>=0.f)Exercise42(Dt);
     else if(Profiling39)Profile39(Frame39++,Cast<APlayerController>(GetController()));
     else if(!Album39.IsEmpty())Plate39(Frame39++,Cast<APlayerController>(GetController()));

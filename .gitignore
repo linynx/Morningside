@@ -169,6 +169,13 @@
 !/output/hero44/smoke.command
 !/output/hero44/steps.command
 !/output/hero44/footcheck.py
+!/output/hero44/quarry_check.py
+!/output/hero44/dedication46.py
+!/output/hero44/leaves46.py
+!/output/hero44/mineral46.py
+!/output/hero44/clouds46.py
+!/output/hero44/plaza46.command
+!/output/hero44/plaza_check.py
 !/output/hero44/Studio/
 /output/hero44/Studio/*
 !/output/hero44/Studio/Studio.uproject
@@ -191,6 +198,9 @@
 !/output/hero44/Campus/Source/Morningside/*.cpp
 !/output/hero44/Campus/Source/Morningside/*.h
 !/output/hero44/Campus/Source/Morningside/*.inl
+!/output/plaza46/
+/output/plaza46/*
+!/output/plaza46/index.html
 
 **/.env*
 **/.DS_Store

@@ -58,6 +58,8 @@ public:
     TArray<FFitting39> Fittings39;
     TArray<class UPointLightComponent*> Pool39;
     TArray<class USpotLightComponent*> Facade39;
+    TArray<class USpotLightComponent*> Court46;
+    TArray<float> Candelas46;
     TArray<class UMaterialInstanceDynamic*> Bulbs39,Glass39;
     TArray<float> Strength39;
     TArray<class UMaterialInstanceDynamic*> Flow39;
@@ -117,6 +119,11 @@ public:
     void Plate39(int32 F, APlayerController* PC);
     void CheckClock39(int32 F,APlayerController* PC);
     FString Album39;
+    FString Survey46;
+    void Observe46(int32 Frame);
+    FString CheckPath46;
+    TSharedPtr<struct FDoorTest46> DoorTest46;
+    void CheckDoors46(float Dt,int32 F);
     double Target39=0.,Scrub39=0.,Shift39=0.,Start39=0.;
     int32 Frame39=-50;
     bool Track39=false,Verify39=false,Fast39=false,Profiling39=false;

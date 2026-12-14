@@ -12,6 +12,10 @@ record() {
     mkdir -p "$p/$test_case"
     printf 'Recording %s\n' "$test_case"
     "./Play Hero.command" "${common[@]}" "$@" "-abslog=$p/$test_case-native.log" >"$p/$test_case.log" 2>&1
+    if grep -Eiq 'failed to compile material|fatal error|LogTemp: Error:|default material will be used' "$p/$test_case.log"; then
+        echo "Check $p/$test_case.log"
+        exit 1
+    fi
 }
 export HERO_START=1 HERO_HOUR=14.67 UE_WIDTH=1440 UE_HEIGHT=900
 HERO_HOUR=15.6 UE_WIDTH=1792 UE_HEIGHT=1120 record face -HeroOrbit42=188 -HeroDistance42=98 \
