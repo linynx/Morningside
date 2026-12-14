@@ -83,7 +83,9 @@ void ACampusHUD::DrawHUD()
             else Label(TEXT("EXTERIOR ONLY"), X0+728, Y0+586, 22, Muted);
         }
         Label(TEXT("W / S    Building         A / D    Floor         1-9    Landmarks"), X0+728, Y0+643, 17, Paper, 464);
-        Label(TEXT("Conceptual interiors and estimated elevations."), X0+728, Y0+682, 16, Muted, 464);
+        if(Game->Metro48!=INDEX_NONE)
+            Label(TEXT("L     116 St - Columbia University     /     1 train"), X0+728, Y0+668, 16, Gold, 464);
+        Label(TEXT("Conceptual interiors and estimated elevations."), X0+728, Y0+692, 15, Muted, 464);
     }
     else
     {
@@ -168,6 +170,14 @@ void ACampusHUD::DrawHUD()
         if(!Player->bDriving&&Here.Y>31100.&&Here.Y<53900.&&Here.X>-49000.&&Here.X<56000.)
             Place=Here.Y>42800.&&Here.X>-26600.&&Here.X<-17900.?TEXT("Morningside Pond"):
                 Here.X<-24000.&&Here.X>-27400.?TEXT("West 113th Steps"):TEXT("Morningside Park");
+        if(Game->Metro48!=INDEX_NONE&&!Player->bDriving&&FMath::Abs(Here.Y+14100)<2020.&&Here.X>-7800.&&Here.X<8000.)
+        {
+            if(Feet<-265.)
+                Place=Feet>-570.?TEXT("116 St   /   Mezzanine"):
+                    Here.Y>-14100.?TEXT("1   Uptown   /   125 St"):TEXT("1   Downtown   /   110 St");
+            else if(Here.X>1200.&&Here.X<4020.)Place=TEXT("116 St   /   Columbia University");
+            else if(Here.X<-4980.&&Here.X>-5980.&&Here.Y>-13000.)Place=TEXT("115 St   /   Exit only");
+        }
         Label(Place, 49, 63, 22, Paper, 308);
         Box(Width - 418, Height - 91, 388, 54, Ink);
         Label(Player->SitStage47>0 ? TEXT("E   Stand up      V   View      Mouse   Look") :
@@ -228,6 +238,16 @@ void ACampusHUD::DrawHUD()
         const bool Focus = Highlight == I;
         for (int32 K=0, J=V.Num()-1; K < V.Num(); J=K++)
             Segment(ProjectPoint(V[K]), ProjectPoint(V[J]), Focus ? Gold : Muted, Focus ? (Large ? 3 : 2) : (Large ? 1.4f : .75f));
+    }
+    if(Game->Metro48!=INDEX_NONE)
+    {
+        const auto P=ProjectPoint(FVector2D(2730.,-14100.));
+        if(InMap(P))
+        {
+            const double R=Large?11.:4.;
+            Box(P.X-R,P.Y-R,2.*R,2.*R,FLinearColor(.82,.026,.028));
+            if(Large)Label(TEXT("1"),P.X-4,P.Y-9,17,Paper);
+        }
     }
     for (int32 I = 0; I < FMath::Min(10, Game->Landmarks.Num()); ++I)
     {

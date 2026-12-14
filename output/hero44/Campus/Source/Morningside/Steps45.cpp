@@ -5,18 +5,35 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "ProceduralMeshComponent.h"
 
-// Heights in UE centimetres, taken from the rendered granite. CharacterMovement
-// keeps the continuous collision slopes so the capsule never catches a nosing.
+// Heights in UE centimetres. Start is always the lower end of the flight.
+// Low Plaza uses collision ramps. Station48 has individual walkable boxes.
 namespace Low45
 {
 struct FFlight
 {
     double Start,End,Low,High,HalfWidth;
     int32 Count;
-    double Run()const{return (End-Start)/Count;}
+    double Lane=0.;
+    bool BoxSteps=false;
+    double Uphill()const{return End>Start?1.:-1.;}
+    double Run()const{return FMath::Abs(End-Start)/Count;}
     double Rise()const{return (High-Low)/Count;}
+    double ShoeX(int32 Step,int32 Way,double Travel=0.)const
+    {
+        const double StartX=Way>0?Start:End;
+        // A fitted shoe is about 31 cm long. On the 28 cm station treads
+        // leave the overhang on the free edge, clear of the higher riser.
+        return StartX+Uphill()*(Way*(Step+.5+2.*Travel)*Run()-(BoxSteps?3.8:0.));
+    }
+    double ShoeY(double Y)const
+    {
+        return BoxSteps?FMath::Clamp(Y,Lane-HalfWidth+14.,Lane+HalfWidth-14.):Y;
+    }
     double Ramp(double X,double Y)const
     {
+        // Only the pelvis follows this interpolant between tread centres.
+        if(BoxSteps)
+            return Low+Rise()*FMath::Clamp((X-Start)*Uphill()/Run()-.5,0.,double(Count));
         if(X>5161. && X<5400.)
         {
             const double T=(X-5161.)/239.,Q=FMath::Clamp((FMath::Abs(Y)-1300.)/500.,0.,1.);
@@ -28,24 +45,48 @@ struct FFlight
     double Surface(int32 Step,int32 Way,double Y)const
     {
         const int32 N=Way>0?Step:Count-1-Step;
+        // Station48::FTransit::Flight drops one rise from the upper landing
+        // before the first tread. Its last tread is flush with the bottom.
+        if(BoxSteps)return Low+FMath::Clamp(N,0,Count)*Rise();
         if(N<0||N>=Count)return Ramp(Start+(N+.5)*Run(),Y);
         return Low+(N+1)*Rise();
     }
     double Blend(FVector P)const
     {
-        const double Distance=FMath::Max(Start-P.X,P.X-End);
-        const double Side=FMath::Abs(P.Y);
+        const double Distance=FMath::Max((Start-P.X)*Uphill(),(P.X-End)*Uphill());
+        const double Side=FMath::Abs(P.Y-Lane);
         if(Distance>=108.||Side>=HalfWidth)return 0.;
-        // Do not pull a pedestrian on the statue plinth down onto the ramp.
-        if(FMath::Abs(P.Z-89.15-Ramp(P.X,P.Y))>12.)return 0.;
+        // A capsule bridges adjacent nosings. Allow that variation, keeping
+        // the same XY on another floor and the plaza statue plinth excluded.
+        if(FMath::Abs(P.Z-89.15-Ramp(P.X,P.Y))>(BoxSteps?1.5*Rise()+4.:12.))return 0.;
         double Alpha=1.-FMath::SmoothStep(47.,108.,Distance);
-        Alpha*=FMath::SmoothStep(0.,32.,HalfWidth-Side);
+        // The capsule is 31 cm in radius. Keep full two-tread contact
+        // next to a station wall instead of blending onto one floor plane.
+        Alpha*=FMath::SmoothStep(0.,BoxSteps?24.:32.,HalfWidth-Side);
         if(Start==4700. && P.X<5100.)
             Alpha*=FMath::Max(FMath::SmoothStep(210.,244.,Side),FMath::SmoothStep(5068.,5100.,P.X));
         return Alpha;
     }
 };
-constexpr FFlight Flights[]={{4018,4479,286,427,1916,10},{4700,5161,427,569,1916,10},{5820,6894,576,900,1193,23}};
+// Mirror the local section of Station48.inl here. The renderer is private
+// to Campus.cpp and its cut in the street is shorter than the stair run.
+constexpr FFlight Subway(double TopX,double Y,double TopZ,double FootX,double Bottom,double Half,int32 Steps)
+{
+    return {FootX,TopX,Bottom-800.,TopZ-800.,Half,Steps,Y-14100.,true};
+}
+constexpr FFlight Street(double TopX,double Y,double TopZ,double Direction)
+{
+    const int32 Steps=int32((TopZ-440.)/17.+.5);
+    return Subway(TopX,Y,TopZ,TopX+Direction*28.*Steps,440.,87.,Steps);
+}
+constexpr FFlight Flights[]={
+    {4018,4479,286,427,1916,10},{4700,5161,427,569,1916,10},{5820,6894,576,900,1193,23},
+    Street(1785,1760,784,1.),Street(3665,1752,797,-1.),
+    Street(1778,-1655,757,1.),Street(3665,-1659,795,-1.),
+    Subway(2441,836,440,1700,0,102,26),Subway(3159,836,440,3900,0,102,26),
+    Subway(2441,-836,440,1700,0,102,26),Subway(3159,-836,440,3900,0,102,26),
+    Subway(-5844,1280,277,-5330,0,93,17),Subway(-5312,1748,599,-5844,277,87,19)
+};
 
 static const FFlight* Find(FVector P,double& Alpha)
 {
@@ -76,14 +117,14 @@ struct FLeg
 static FTransform Sole(const FFlight& F,FVector P,FVector Forward,int32 Way,
                        double Phase,int32 Side,double Stop,int32& RestStep)
 {
-    const double D=F.Run();
     const int32 Step=2*FMath::FloorToInt((Phase-Side)*.5)+Side;
     const double A=FMath::Clamp((Phase-Step-1.07)/.93,0.,1.);
-    const double Travel=FMath::SmoothStep(0.,1.,A);
+    // Lift before crossing the narrow station riser. Reverse the same
+    // clearance curve on descent, keeping heel and toe out of the box.
+    const double Travel=F.BoxSteps?FMath::SmoothStep(.095,.905,A):FMath::SmoothStep(0.,1.,A);
     const double Outside=Side?1.:-1.;
-    const double Start=Way>0?F.Start:F.End;
-    const double X=Start+Way*(Step+.5+2.*Travel)*D;
-    const double Y=P.Y+(X-P.X)*Forward.Y/Forward.X+Outside*9.2/Forward.X;
+    const double X=F.ShoeX(Step,Way,Travel);
+    const double Y=F.ShoeY(P.Y+(X-P.X)*Forward.Y/Forward.X+Outside*9.2/Forward.X);
     const double Z0=F.Surface(Step,Way,Y),Z1=F.Surface(Step+1,Way,Y),Z2=F.Surface(Step+2,Way,Y);
     const double Rise=FMath::Abs(Z2-Z0)/28.4;
     const double T=Way>0?A:1.-A;
@@ -94,15 +135,16 @@ static FTransform Sole(const FFlight& F,FVector P,FVector Forward,int32 Way,
         +Lift*(7.+4.*Rise)+3.*Arc;
     const double Pitch=-(Way>0?13.:16.)*Arc;
     const FRotator R(Pitch,Forward.Rotation().Yaw+Outside*5.,0.);
-    FTransform Foot(R,FVector(X,Y,Z+.12)-Forward*7.85);
+    const double Clearance=F.BoxSteps?.46:.12;
+    FTransform Foot(R,FVector(X,Y,Z+Clearance)-Forward*7.85);
     if(Stop<=0.)RestStep=Step+FMath::RoundToInt(2.*Travel);
     if(Stop>0.)
     {
         // Keep the chosen landing through the entire stop and restart.
         // No jump to a different tread when the moving phase wraps.
-        const double Center=Start+Way*(RestStep+.5)*D;
-        const double Lateral=P.Y+(Center-P.X)*Forward.Y/Forward.X+Outside*9.2/Forward.X;
-        const FVector Target=FVector(Center,Lateral,F.Surface(RestStep,Way,Lateral)+.12)-Forward*7.85;
+        const double Center=F.ShoeX(RestStep,Way);
+        const double Lateral=F.ShoeY(P.Y+(Center-P.X)*Forward.Y/Forward.X+Outside*9.2/Forward.X);
+        const FVector Target=FVector(Center,Lateral,F.Surface(RestStep,Way,Lateral)+Clearance)-Forward*7.85;
         const FTransform Rest(FRotator(0,R.Yaw,0),Target);
         FTransform Result;
         Result.Blend(Foot,Rest,Stop);
@@ -182,8 +224,8 @@ struct FStepRig45
               FVector Forward,double Dt)
     {
         using namespace Low45;
-        const int32 Way=Forward.X>0.?1:-1;
-        const double Phase=(Way>0?P.X-F.Start:F.End-P.X)/F.Run()+.10;
+        const int32 Way=Forward.X*F.Uphill()>0.?1:-1;
+        const double Phase=(Way>0?P.X-F.Start:F.End-P.X)*F.Uphill()/F.Run()+.10;
         const double PIPhase=Phase*UE_DOUBLE_PI;
         // The stock L/R markers are near mid-stance, about half a step
         // after the initial heel strike measured in world space.
@@ -273,7 +315,7 @@ void AVisitor::PaceSteps45(bool Run)
     const FVector Forward=GetActorForwardVector();
     const double Across=FMath::Abs(Forward.X);
     Weight*=FMath::SmoothStep(.58,.91,Across);
-    const double Tempo=Run?2.71:(Forward.X>0.?1.71:1.84);
+    const double Tempo=Run?2.71:(Forward.X*F->Uphill()>0.?1.71:1.84);
     Motor->MaxWalkSpeed=FMath::Lerp(double(Motor->MaxWalkSpeed),Tempo*F->Run()/FMath::Max(.8,Across),Weight);
 }
 

@@ -111,6 +111,14 @@
       "bytes": 47477,
       "sha256": "85fc9d2590e7c44c6c9d276105cf07cc037239c34828eab83eb1d36f371f20f4"
     },
+    "Station48": {
+      "paths": [
+        "output/hero44/Campus/Content/Station48"
+      ],
+      "count": 2,
+      "bytes": 50704,
+      "sha256": "e7491fe2f5e61a4ec02369edee3439d9be161e57361e9d0ebdf5637b1ed4e992"
+    },
     "editable": {
       "paths": [
         "output/hero44/Studio/Content/Hero/MC_Lin.uasset"

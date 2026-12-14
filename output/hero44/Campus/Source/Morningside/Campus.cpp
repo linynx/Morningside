@@ -58,6 +58,12 @@ FVector ToWorld(double X, double Y, double Z)
 #include "Hedge47.inl"
 #include "Butler47.inl"
 #include "Dial47.inl"
+#include "Station48.inl"
+
+void ACampusGameMode::UpdateRail48(double Dt,const FVector& Feet,bool OnFoot)
+{
+    if(Rail48)RailMix48=Rail48->Advance(Dt,Feet-Station48::Origin,OnFoot);
+}
 
 double FFootprint::DistanceSq(const FVector2D& P) const
 {
@@ -130,6 +136,7 @@ void ACampusGameMode::InitGame(const FString& MapName, const FString& Options, F
     SunAndSky();
     Init39();
     FParse::Value(FCommandLine::Get(), TEXT("CampusSpawn="), FirstPlace);
+    if(Metro48!=INDEX_NONE&&FParse::Param(FCommandLine::Get(),TEXT("Subway48")))FirstPlace=Metro48;
     if (!Places.IsValidIndex(FirstPlace)) FirstPlace = 0;
     const FDestination& S = Places[FirstPlace];
     Start = GetWorld()->SpawnActor<APlayerStart>(S.Feet + FVector(0, 0, 92), FRotator(0, S.Yaw, 0));
@@ -465,6 +472,13 @@ bool ACampusGameMode::ImportScene(const FString& File)
     FHedge47 Hedge(Site,bField47,Materials);
     FButler47 Butler(Site,bField47);
     FDial47 Dial(Site,bField47,Materials,Doc["meshes"]);
+    Station48::FOpening SubwayCuts;
+    UMaterialInterface* RailMat=nullptr;
+    if(District.Enabled()&&!FParse::Param(FCommandLine::Get(),TEXT("Classic48")) &&
+       FPaths::FileExists(FPaths::ProjectContentDir()/TEXT("Station48/M_Station48.uasset")))
+        RailMat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Station48/M_Station48.M_Station48"));
+    Station48::FBuilder Rail(Site,RailMat);
+    const bool Subway=RailMat&&Rail.LoadType();
     for (const auto& M : Doc["meshes"].GetArray())
     {
         if (!M.IsObject() || !M.HasMember("vertices") || !M.HasMember("indices") ||
@@ -592,6 +606,7 @@ bool ACampusGameMode::ImportScene(const FString& File)
         }
         // The web uses two-sided sheets for thin, open, non-walkable roof trim.
         const bool Grade38=ObjectName.StartsWith(TEXT("District • Terrain / "));
+        const bool Cut48=Subway&&Grade38&&bSolid&&Mat==TEXT("Sidewalk");
         const bool Stringer=bPlaza46 && ObjectName==TEXT("Low • Granite flights") &&
             (Mat==TEXT("Flight granite 176")||Mat==TEXT("Flight granite 200"));
         const bool bRoofLayer35 = !bSolid && ObjectName.EndsWith(TEXT("30 pavilions"));
@@ -736,6 +751,7 @@ bool ACampusGameMode::ImportScene(const FString& File)
                 Section->SectionLocalBox += Vertex.Position;
                 Section->ProcIndexBuffer.Add(Section->ProcVertexBuffer.Add(Vertex));
             }
+            if(Cut48)SubwayCuts.Clip(*Section);
             if ((!bSolid && M.HasMember("back39")) || (Butler.Active && Butler.Mode==FButler47::Overlight) ||
                 (bRoofLayer35 && A.Z>2400 && B.Z>2400 && C.Z>2400) ||
                 (!bSolid && !Style.bGlass && Layer36==0 &&
@@ -815,6 +831,17 @@ bool ACampusGameMode::ImportScene(const FString& File)
         Flush(Name45,Returns);
     }
     for (auto& Pair : Batches) Flush(Pair.Key, Pair.Value);
+    if(Subway)
+    {
+        Rail48=MakeShared<Station48::FTransit>();
+        Rail48->Build(Rail,SubwayCuts);
+        Metro48=Places.Num();
+        FDestination& D=Places.AddDefaulted_GetRef();
+        D.Name=TEXT("116 St - Columbia University   /   1");
+        D.Feet=Station48::Origin+Station48::Gates[0].Lip+FVector(-620.,45.,0.);
+        D.Feet.Z=District.Height(D.Feet.X,D.Feet.Y);
+        D.Yaw=-4.;
+    }
     if(!Glen38())return false;
     if (District.Enabled() && (!Doc.HasMember("district") ||
         !AddDistrictDetails(Site,Doc["district"],District,Materials,this))) return false;

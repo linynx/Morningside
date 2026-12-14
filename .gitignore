@@ -6,6 +6,7 @@
 !/pyproject.toml
 !/uv.lock
 !/Play Hero.command
+!/116 St.command
 !/check_source.py
 !/src/
 /src/*
@@ -181,6 +182,10 @@
 !/output/hero44/field_check.py
 !/output/hero44/field47.command
 !/output/hero44/verify47.py
+!/output/hero44/station48.py
+!/output/hero44/type48.py
+!/output/hero44/station_check.py
+!/output/hero44/station48.command
 !/output/hero44/Studio/
 /output/hero44/Studio/*
 !/output/hero44/Studio/Studio.uproject
@@ -209,6 +214,9 @@
 !/output/field47/
 /output/field47/*
 !/output/field47/index.html
+!/output/station48/
+/output/station48/*
+!/output/station48/index.html
 
 **/.env*
 **/.DS_Store

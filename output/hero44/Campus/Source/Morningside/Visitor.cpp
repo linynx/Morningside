@@ -195,6 +195,12 @@ void AVisitor::BeginPlay()
     Target39=Game->Hour39;
     if(!Album39.IsEmpty()){bFirstPerson=true;Run39=false;Visit38(16);}
     Boot42();
+    if(FParse::Value(FCommandLine::Get(),TEXT("Survey48="),Survey48)&&!Survey48.IsEmpty())
+    {
+        IFileManager::Get().MakeDirectory(*Survey48,true);
+        Run39=false;
+        bShowHud=false;
+    }
     FParse::Value(FCommandLine::Get(),TEXT("CheckDoors46="),CheckPath46);
     FParse::Value(FCommandLine::Get(),TEXT("CheckSeat47="),BenchPath47);
     if(FParse::Value(FCommandLine::Get(),TEXT("Survey46="),Survey46) && !Survey46.IsEmpty())
@@ -618,6 +624,7 @@ void AVisitor::ReadControls(APlayerController* PC, float Dt)
     const int32 Count = Game->Buildings.Num();
     if (Press(EKeys::H)) bShowHud = !bShowHud;
     if (Press(EKeys::R)) { TravelTo(0); return; }
+    if(Press(EKeys::L)&&!bDrone&&Game->Metro48!=INDEX_NONE){TravelTo(Game->Metro48);return;}
     if(SitControls47(PC,Dt))return;
     if(Trail38!=INDEX_NONE && (Down(EKeys::W)||Down(EKeys::A)||Down(EKeys::S)||Down(EKeys::D)||
         (Press(EKeys::T)||Press(EKeys::M)||Press(EKeys::B)||Press(EKeys::F)||Press(EKeys::G)||
@@ -822,7 +829,8 @@ void AVisitor::Tick(float Dt)
         }
         if (ShotFrames > 153) FPlatformMisc::RequestExit(false);
     }
-    if(!BenchPath47.IsEmpty())CheckSeat47(Dt,Frame39++);
+    if(!Survey48.IsEmpty())Observe48(Dt,Frame39++);
+    else if(!BenchPath47.IsEmpty())CheckSeat47(Dt,Frame39++);
     else if(!CheckPath46.IsEmpty())CheckDoors46(Dt,Frame39++);
     else if(!Survey46.IsEmpty())Observe46(Frame39++);
     else if(TestSteps45)TickSteps45(Dt);
@@ -839,6 +847,7 @@ void AVisitor::Tick(float Dt)
         if (auto* PC = Cast<APlayerController>(GetController())) ReadControls(PC, Dt);
     }
     if(SitStage47)MoveSeat47(Dt);
+    Game->UpdateRail48(Dt,GetActorLocation()-FVector(0,0,89.),!bDriving&&!bDrone);
     Step37(Dt);
     Game->Light39(CineLens38?CineEye38:GetActorLocation());Lights39();
     if (GetActorLocation().Z < -4800) TravelTo(0);
@@ -869,6 +878,7 @@ void AVisitor::Exercise(float Dt)
     if(TestStep==50 && WalkTarget36>=0 && TestTime<195) return;
     UE_LOG(LogTemp, Display, TEXT("Campus test %d | %s | %s"), TestStep, *GetActorLocation().ToString(),
         *GetCharacterMovement()->GetMovementName());
+    const int32 LastFloor=(Game->Metro48!=INDEX_NONE?Game->Metro48:Game->Places.Num())-1;
     switch (TestStep++)
     {
     case 0: Key(EKeys::W,true); break;
@@ -880,7 +890,7 @@ void AVisitor::Exercise(float Dt)
     case 4: Verify(bDrone,TEXT("F fly")); Key(EKeys::F,false); Key(EKeys::E,true); break;
     case 5: Verify(GetActorLocation().Z > 160,TEXT("fly up")); Key(EKeys::E,false); Key(EKeys::M,true); break;
     case 6: Verify(bShowMap,TEXT("M map")); Key(EKeys::M,false); Key(EKeys::Enter,true); break;
-    case 7: Verify(!bShowMap && !bDrone,TEXT("travel")); Key(EKeys::Enter,false); TravelTo(Game->Places.Num()-1); break;
+    case 7: Verify(!bShowMap && !bDrone,TEXT("travel")); Key(EKeys::Enter,false); TravelTo(LastFloor); break;
     case 8:
         Verify(GetCharacterMovement()->IsMovingOnGround(),TEXT("last floor"));
         if (Cars.Num()) Key(EKeys::Seven,true);
@@ -890,12 +900,12 @@ void AVisitor::Exercise(float Dt)
     case 10: Verify(bDriving,TEXT("enter cab")); Key(EKeys::G,false); Key(EKeys::W,true); break;
     case 11: Verify(DriveSpeed > 80,TEXT("cab speed")); Key(EKeys::W,false); Key(EKeys::G,true); break;
     case 12: Verify(!bDriving,TEXT("exit cab")); Key(EKeys::G,false); break;
-    case 13: TravelTo(Game->Places.Num()-1); Key(EKeys::Q,true); break;
+    case 13: TravelTo(LastFloor); Key(EKeys::Q,true); break;
     case 14:
-        Verify(GetActorLocation().Z < Game->Places.Last().Feet.Z-80,TEXT("Q lower floor"));
+        Verify(GetActorLocation().Z < Game->Places[LastFloor].Feet.Z-80,TEXT("Q lower floor"));
         Key(EKeys::Q,false); Key(EKeys::E,true); break;
     case 15:
-        Verify(FMath::Abs(GetActorLocation().Z-Game->Places.Last().Feet.Z-89) < 20,TEXT("E upper floor"));
+        Verify(FMath::Abs(GetActorLocation().Z-Game->Places[LastFloor].Feet.Z-89) < 20,TEXT("E upper floor"));
         Key(EKeys::E,false); Key(EKeys::V,true); break;
     case 16:
         Verify(bFirstPerson,TEXT("V first person"));

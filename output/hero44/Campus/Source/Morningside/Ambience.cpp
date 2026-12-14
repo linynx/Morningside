@@ -78,6 +78,23 @@ struct FMix37
     int32 LastMode=-1;
     double Previous=-1.,Motor=0.,Load=0.,RPM=0.,Foot=0.,Swing=0.,EngineClock=0.;
     float Hiss=0,Body=0;double Wave=0.,Slow=0.;
+    FVector Tube=FVector::ZeroVector;
+    double Axle=0.,Rail=0.,Resonance=0.;
+    double Subway(const FVector& Target)
+    {
+        if(Target.X==0.&&Tube.X<.0001)return 0.;
+        Tube+=(Target-Tube)*.00019;
+        const double Step=UE_DOUBLE_TWO_PI/48000.;
+        const double Motion=FMath::Min(1.,Tube.Y);
+        Axle=FMath::Fmod(Axle+Step*(.48+Motion*3.1),UE_DOUBLE_TWO_PI);
+        Rail=FMath::Fmod(Rail+Step*(49.+Motion*44.),UE_DOUBLE_TWO_PI);
+        Resonance=FMath::Fmod(Resonance+Step*(737.+Tube.Z*102.+1.9*FMath::Sin(Axle)),UE_DOUBLE_TWO_PI);
+        const double Joint=.48+.52*FMath::Pow(FMath::Max(0.,FMath::Cos(Axle*2.)),10.);
+        const double Hum=.003*FMath::Sin(EngineClock*120.*UE_DOUBLE_PI)+.027*Body+.0017*Hiss;
+        const double Wheels=Joint*(.33*Body+.048*Hiss)+.022*FMath::Sin(Rail)+.014*FMath::Sin(2.*Rail+.2);
+        const double BrakeAir=.038*Hiss+.013*FMath::Sin(Resonance)+.004*FMath::Sin(1.993*Resonance);
+        return Tube.X*Hum+Tube.Y*Wheels+Tube.Z*BrakeAir;
+    }
     uint32 Random=1107;
     void Tap(double Delay,double A,double B,double Duration,double Gain,bool Noise=false)
     {
@@ -168,7 +185,8 @@ void AVisitor::Sound37(bool Capture)
     const bool Moving=Mode37==3||Mode37==4||bDriving;
     const double RiverDistance=FVector::Dist(GetActorLocation(),FVector(-20113.,42773.,-3030.));
     const double Flow=.13/(1.+FMath::Square(RiverDistance/2850.));
-    const double Environment=Moving?(bFirstPerson?.24:.46):(bDrone?.32:.63);
+    const FVector RailAudio=Game?Game->RailMix48:FVector::ZeroVector;
+    const double Environment=(Moving?(bFirstPerson?.24:.46):(bDrone?.32:.63))*(1.-.94*RailAudio.X);
     TArray<int16> PCM;PCM.SetNumUninitialized(2*Frames);
     for(int32 I=0;I<Frames;++I)
     {
@@ -176,7 +194,8 @@ void AVisitor::Sound37(bool Capture)
         AtmosphereGain+=float((Environment-AtmosphereGain)*.000085);
         const float Sound=Bus.Sample(Moving&&Mode37!=5?1.f:0.f,FMath::Abs(DriveSpeed)*.01f,Brake37);
         Bus.Wave+=(Bus.Hiss-Bus.Wave)*.31;Bus.Slow+=(Bus.Wave-Bus.Slow)*.026;
-        const double Fall=Flow*(Bus.Wave*.89+Bus.Slow*.94+Bus.Hiss*.104)*(1.+.092*FMath::Sin(Bus.EngineClock*3.77));
+        const double Fall=Flow*(Bus.Wave*.89+Bus.Slow*.94+Bus.Hiss*.104)*(1.+.092*FMath::Sin(Bus.EngineClock*3.77))
+            +Bus.Subway(RailAudio);
         for(int32 C=0;C<2;++C)PCM[2*I+C]=int16(FMath::Clamp(Ambient[C]*AtmosphereGain+(Sound+Fall*(C?.86:1.))*32767.f*(C?.94f:1.f),-32766.f,32766.f));
         AudioCursor=(AudioCursor+4)%AtmospherePCM.Num();
     }

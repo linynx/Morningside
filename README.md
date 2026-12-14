@@ -36,6 +36,18 @@ uv run --frozen python -B output/hero44/assets.py --check
 
 用 WASD 移动，按住 Shift 跑步。Tab 切换人物近景，V 切换视角，M 打开地图。按 P 到车辆旁，T 上下车，驾驶时用空格刹车。
 
+## 116 St – Columbia University 站
+
+双击 [116 St.command](116%20St.command) 可从 Broadway 的哥大一侧出发。在已有游戏里，步行时或打开地图后按 L 到同一处。沿绿灯楼梯下到站厅，穿过闸机。东侧站台通往上城，西侧通往下城。两边各有两段楼梯连接站厅。上城站台南端另有一条单向通往 115 街的出口。Shift 控制快步，V 可在狭窄楼梯上切换视角。
+
+- 五处地面开口采用 [MTA 出入口数据](https://data.ny.gov/resource/i9wp-a4ja.json?station_id=307) 区分通行方向，结合 2017 年激光雷达灯球与站牌点位、[纽约市车行道数据](https://data.cityofnewyork.us/d/i36f-5ih7) 和 OpenStreetMap 校准。[现场照片](https://www.columbiaspectator.com/spectrum/2024/08/19/your-guide-to-navigating-morningside-heights/)用于辨认栏杆、站牌与灯柱。广告是原创图案。115 街的灯色、文字和开门方式属于游戏还原。
+- [站台](output/hero44/Campus/Source/Morningside/Platform48.inl) 参考[纽约市地标保护委员会报告](https://s-media.nyc.gov/agencies/lpc/lp/1096.pdf)、[站台照片](https://commons.wikimedia.org/wiki/File:116th_Street_Columbia_University_IRT_006.JPG)、[楼梯档案](https://www.loc.gov/pictures/item/ny0387.photos.120138p/)和[站厅照片](https://commons.wikimedia.org/wiki/File:ColumbiaStation1.13.08ByLuigiNovi3.jpg)。瓷牌、柱头和校徽为简化造型。地下深度、楼梯级数、站厅尺寸、闸机排列和 115 街通道转折是估算，不能据此导航。
+- [列车](output/hero44/Campus/Source/Morningside/Train48.inl) 按 [R62A 参考资料](https://data.ntsb.gov/Docket/Document/docBLOB?FileExtension=pdf&FileName=R-62A+FAMILIARIZATION+Conductor+induction+hand+out-Rel.pdf&ID=17890526#page=1) 调整到场景净空。外侧两股轨道各有一列十节编组，中间轨道留空。发车时间和声音由本地模拟。当前可以步行看车，尚不支持购票、登车或前往下一站。
+
+运行 `bash output/hero44/station48.command` 会检查本地资产和出入口参考数据，在 UE 游戏里拍摄 20 个位置，测试四条往返路线、115 街单向出口和站台边缘。结束后打开[本机实拍图集](output/station48/index.html)，用左右键切换。仓库只保留图集模板。验收脚本关闭音频。位置检查可以单独运行 `uv run --frozen python -B output/hero44/station_check.py --facts-only`，不依赖大型场景文件。
+
+重新生成站牌字形时在项目根目录运行 `uv run --frozen python -B output/hero44/type48.py`。材质生成脚本为 [station48.py](output/hero44/station48.py)，在 Campus 工程的 UE Python 中执行，复用已有混凝土贴图。常规游玩无需重建。
+
 ## Low Steps 的步行和停步
 
 从出生点朝图书馆走，沿铜像左侧或右侧上楼。正常速度会随台阶进深调整，按住 Shift 可快步上下。中途松开方向键，角色会把脚落回石面。平地跑步保留腾空阶段。

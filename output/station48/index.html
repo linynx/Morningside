@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>116 St · Columbia University</title>
+<style>
+*{box-sizing:border-box}
+body{max-width:1240px;margin:0 auto;background:#111519;color:#f6f6f2;font:16px/1.45 system-ui,sans-serif;padding:2rem clamp(12px,3vw,44px)}
+header,nav,.tools,footer{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header{border-top:5px solid #efeee9;padding:13px 0 20px}
+header b{background:#b8201b;color:#fff;display:grid;place-items:center;border-radius:50%;width:48px;height:48px;font-size:30px}
+h1,h2,p{margin:0}h1{font-size:clamp(16px,3.4vw,32px);letter-spacing:-.04em}
+h2{font-size:18px;font-weight:550}
+small,p,output{background-color:#111519;color:#d7dfe1;font-size:14px}
+nav{gap:6px;margin:0 0 12px}
+button{background:#242a30;border:1px solid #444a4f;color:inherit;font:inherit;padding:8px 14px;cursor:pointer;border-radius:4px}
+button[aria-pressed=true],button:hover{background:#ecebe7;color:#171d21}
+figure{margin:0}
+figure a{display:grid;place-items:center;background:#090c0d}
+#frame{max-height:66vh;display:block;max-width:100%;aspect-ratio:1.6;object-fit:contain}
+.tools{padding:12px 0}output{font-variant-numeric:tabular-nums;margin-left:auto}
+#strip{display:flex;gap:7px;overflow-x:auto;padding:3px 0 11px}
+#strip button{border:2px solid transparent;padding:0;display:flex;flex-shrink:0;overflow:hidden}
+#strip img{width:105px;height:65px;object-fit:cover;opacity:.6}
+#strip button[aria-pressed=true]{border-color:#fac75d}
+#strip button[aria-pressed=true] img,#strip button:hover img{opacity:1}
+footer{margin-top:12px;justify-content:space-between}
+</style>
+<header><b>1</b><div><h1>116 St – Columbia University</h1><small>Morningside　/　UE 5.8 游戏实拍</small></div></header>
+<nav aria-label="查看分组"></nav>
+<figure><a id="full" href="views/local.png" target="_blank" rel="noopener"><img id="frame" src="views/local.png" alt="上城站台"></a>
+<figcaption class="tools"><h2 aria-live="polite"></h2><output></output><button id="prev" aria-label="上一张">←</button><button id="next" aria-label="下一张">→</button></figcaption></figure>
+<div id="strip" aria-label="所有画面"></div>
+<footer><p>← → 切换　点大图查看原尺寸</p><p>站厅尺寸、通道转折和灯位按资料估算。列车运行时间为游戏模拟。</p></footer>
+<script>
+const sections=[
+  ["站台与列车","views","local 上城站台|cab 列车进站|tablet 校名瓷牌|wall 墙面与座椅|uptown 北行列车|express 空置中线|downtown 下城站台|tracks 车窗与座椅|south 南端延长段|exit 115街出口"],
+  ["街面与站厅","views","columbia 哥大一侧|barnard Barnard一侧|steps 街面楼梯|lower 站厅入口|rotors 闸机旁|mezzanine 进站通道|wayfinding 换向通道|stairs 站台楼梯|115 只出站口|night 夜间入口"],
+  ["人物实走","walk","entrance 沿街接近|descent 走下第一段楼梯|entry 进入站厅|flight 前往上城站台|arrival 抵达站台|climb 站台返回站厅|out 从115街离站"]
+]
+const el=q=>document.querySelector(q),all=[],groups=[],tiles=[]
+const button=(root,title,action)=>{
+ const b=document.createElement("button")
+ b.type="button";b.title=title;b.setAttribute("aria-label",title);b.onclick=action;el(root).append(b);return b
+}
+sections.forEach(([name,path,items],group)=>{
+ const first=all.length
+ const b=button("nav",name,()=>show(first));b.textContent=name;groups.push(b)
+ items.split("|").forEach(item=>{
+  const [file,title]=item.split(" "),src=path+"/"+file+".png",i=all.length
+  all.push({src,title,group})
+  const t=button("#strip",title,()=>show(i)),img=new Image()
+  img.alt="";img.src=src;t.append(img);tiles.push(t)
+ })
+})
+let current=0
+function show(index){
+ current=(index+all.length)%all.length
+ const {src,title,group}=all[current]
+ el("#frame").src=src;el("#frame").alt=title;el("#full").href=src;el("h2").textContent=title
+ el("output").textContent=String(current+1).padStart(2,"0")+" / "+all.length
+ groups.forEach((b,i)=>b.setAttribute("aria-pressed",i===group))
+ tiles.forEach((b,i)=>b.setAttribute("aria-pressed",i===current))
+ const area=el("#strip")
+ area.scrollLeft+=tiles[current].getBoundingClientRect().left-area.getBoundingClientRect().left-area.clientWidth/2+53
+}
+el("#prev").onclick=()=>show(current-1);el("#next").onclick=()=>show(current+1)
+document.addEventListener("keydown",e=>{if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();show(current+(e.key==="ArrowLeft"?-1:1))}})
+show(0)
+</script>
+</html>

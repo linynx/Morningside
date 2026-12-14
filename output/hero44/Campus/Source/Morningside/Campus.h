@@ -7,6 +7,8 @@
 #include "District.h"
 #include "Campus.generated.h"
 
+namespace Station48 {struct FTransit;}
+
 struct FDestination
 {
     FString Name, Building, Level;
@@ -42,6 +44,10 @@ public:
     FSurveyRoads District;
     TArray<FVector> PlazaFinish45;
     TArray<FVector> FieldSeats47;
+    TSharedPtr<Station48::FTransit> Rail48;
+    int32 Metro48=INDEX_NONE;
+    FVector RailMix48=FVector::ZeroVector;
+    void UpdateRail48(double Dt,const FVector& Feet,bool OnFoot);
     UPROPERTY() TObjectPtr<USceneComponent> Hub36;
     int32 Pane36=0,Metal36=0,Gap36=0;
     int32 FirstPlace = 0;
@@ -121,6 +127,9 @@ public:
     void CheckClock39(int32 F,APlayerController* PC);
     FString Album39;
     FString Survey46;
+    FString Survey48;
+    TSharedPtr<struct FRailTest48> RailTest48;
+    void Observe48(float Dt,int32 Frame);
     void Observe46(int32 Frame);
     FString BenchPath47;
     TSharedPtr<struct FSeatTest47> TestSeat47;
