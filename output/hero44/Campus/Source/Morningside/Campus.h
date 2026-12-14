@@ -52,6 +52,7 @@ public:
     FSurveyRoads District;
     TArray<FVector> PlazaFinish45;
     TArray<FVector> FieldSeats47;
+    TArray<FVector4> MallSeats50;
     TSharedPtr<Station48::FTransit> Rail48;
     int32 Metro48=INDEX_NONE;
     FVector RailMix48=FVector::ZeroVector;
@@ -326,6 +327,7 @@ private:
     void Drive(APlayerController* PC, float Dt);
     float WheelAngle = 0;
     TArray<double> Odometers;
+    TSharedPtr<struct FBroadway50> Broadway50;
     bool TrafficClear(int32 Id,const FVector& P,double Yaw) const;
     void FollowPath(float Dt);
     int32 StudentIndex = INDEX_NONE;

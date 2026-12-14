@@ -14,6 +14,13 @@ int32 AVisitor::ClosestSeat47()const
         if(Offset>=62.&&Offset<257.&&FMath::Abs(Bench.X-Here.X)<205.&&
            FMath::Abs(Bench.Z+42.-Here.Z)<16.)return I;
     }
+    for(int32 I=0;I<Game->MallSeats50.Num();++I)
+    {
+        const auto& Seat=Game->MallSeats50[I];
+        const double Away=(Here.X-Seat.X)*Seat.W;
+        if(Away>=56.&&Away<204.&&FMath::Abs(Seat.Y-Here.Y)<94.&&
+           FMath::Abs(Seat.Z+42.-Here.Z)<23.)return I+Game->FieldSeats47.Num();
+    }
     return INDEX_NONE;
 }
 
@@ -30,16 +37,26 @@ bool AVisitor::BeginSeat47()
         if(!Part)return false;
         ShoeSocket47[I]=(*Part)->GetRelativeTransform();
     }
-    const auto Center=Game->FieldSeats47[Which];
-    const double Side=FMath::Sign(Center.Y);
-    const double Along=FMath::Clamp(GetActorLocation().X-Center.X,-94.,94.);
-    Mark47=Center+FVector(Along,-Side*76.,(Center.X<-6200.?.0014:7.5/3300.)*Along);
+    if(Game->FieldSeats47.IsValidIndex(Which))
+    {
+        const auto Center=Game->FieldSeats47[Which];
+        const double Side=FMath::Sign(Center.Y);
+        const double Along=FMath::Clamp(GetActorLocation().X-Center.X,-94.,94.);
+        Mark47=Center+FVector(Along,-Side*76.,(Center.X<-6200.?.0014:7.5/3300.)*Along);
+        Heading47=-90.*Side;
+    }
+    else
+    {
+        const auto& Seat=Game->MallSeats50[Which-Game->FieldSeats47.Num()];
+        const double Across=FMath::Clamp(GetActorLocation().Y-Seat.Y,-39.,39.);
+        Mark47=FVector(Seat.X+76.*Seat.W,Seat.Y+Across,Seat.Z);
+        Heading47=Seat.W>0.?0.:180.;
+    }
     Seat47=Which;
     WalkTarget36=-1;
     if(Trail38!=INDEX_NONE)End38();
     GetCharacterMovement()->StopMovementImmediately();
     GetCharacterMovement()->MaxWalkSpeed=152.f;
-    Heading47=-90.*Side;
     SitStage47=1;
     StandRequested47=false;
     Rest47=Elapsed47=Dip47=0.;
@@ -149,7 +166,9 @@ void AVisitor::PoseSeat47(UCampusGait* Gait)
     using namespace Ride43;
     if(!Board43||!Gait||!Hero42)return;
     auto& Rig=*Board43;
-    const FTransform Base(FRotator(0.,Heading47,0.),FVector(Mark47.X,Game->FieldSeats47[Seat47].Y,Mark47.Z-47.2));
+    const bool OnMall=Seat47>=Game->FieldSeats47.Num();
+    const FRotator Facing(0.,Heading47,0.);
+    const FTransform Base(Facing,Mark47-Facing.Vector()*76.-FVector(0.,0.,47.2));
     const double W=FMath::SmoothStep(0.,.215,Dip47);
     const double Sink=FMath::SmoothStep(.19,.83,Dip47);
     const double Settle=FMath::SmoothStep(.705,.98,Dip47);
@@ -189,7 +208,16 @@ void AVisitor::PoseSeat47(UCampusGait* Gait)
         const double Lateral=Sign*14.8;
         const FQuat Turn=FQuat(FVector::XAxisVector,FMath::Atan(Slope))*
                          FQuat(FVector::UpVector,Sign*.17);
-        const FVector Heel(73.3+Sign*2.45,Lateral,Lateral*Slope+.12);
+        FVector Heel(73.3+Sign*2.45,Lateral,Lateral*Slope+.12);
+        if(OnMall)
+        {
+            const FVector Spot=Base.TransformPosition(Heel);
+            FCollisionQueryParams Trace(SCENE_QUERY_STAT(BroadwaySeatContact),true,this);
+            Trace.AddIgnoredActor(Hero42.Get());
+            FHitResult Hit;
+            if(GetWorld()->LineTraceSingleByChannel(Hit,Spot+FVector(0,0,25),Spot-FVector(0,0,25),ECC_Visibility,Trace))
+                Heel.Z=Hit.ImpactPoint.Z-Base.GetLocation().Z+.12;
+        }
         const FTransform Ankle=ShoeSocket47[S].Inverse()*FTransform(Turn,Heel);
         const auto& Leg=Rig.Leg[S];
         Rig.Solve(Leg,Ankle.GetLocation(),FVector(1.,Sign*.118,0.),FQuat::Identity);

@@ -119,6 +119,14 @@
       "bytes": 50704,
       "sha256": "e7491fe2f5e61a4ec02369edee3439d9be161e57361e9d0ebdf5637b1ed4e992"
     },
+    "Broadway50": {
+      "paths": [
+        "output/hero44/Campus/Content/Broadway50"
+      ],
+      "count": 2,
+      "bytes": 5251385,
+      "sha256": "0a81ed682a89e8d963afb3fa5a6680a18574464743d522eab7c93b21d390dfc5"
+    },
     "editable": {
       "paths": [
         "output/hero44/Studio/Content/Hero/MC_Lin.uasset"

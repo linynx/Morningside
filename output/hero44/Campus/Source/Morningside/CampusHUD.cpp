@@ -229,7 +229,7 @@ void ACampusHUD::DrawHUD()
         Label(Place, 49, 63, 22, Paper, 308);
         Box(Width - 418, Height - 91, 388, 54, Ink);
         Label(Player->SitStage47>0 ? TEXT("E   Stand up      V   View      Mouse   Look") :
-            Player->ClosestSeat47()!=INDEX_NONE ? TEXT("E   Sit on stone bench     Shift   Jog") :
+            Player->ClosestSeat47()!=INDEX_NONE ? TEXT("E   Sit on bench     Shift   Jog") :
             Player->bDriving ? TEXT("W / S   Throttle     A / D   Steer     Space   Brake") :
             Player->bDrone ? TEXT("WASD   Fly     Q / E   Height     Shift   Fast") :
             Player->HasHero42() ? TEXT("WASD   Walk    Shift   Jog    Tab   Portrait") :

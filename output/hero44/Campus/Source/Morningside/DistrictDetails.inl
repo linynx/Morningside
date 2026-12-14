@@ -2,8 +2,12 @@
 // Keep static, non-blocking details in instanced batches to avoid per-tree actors.
 namespace
 {
+bool MallTree50(double N,double E)
+{
+    return N>-54400.&&N< -42400.&&E>-17700.&&E< -11100.;
+}
 bool AddDistrictDetails(AActor* Site, const RValue& Data, const FSurveyRoads& Roads,
-                        const TMap<FString,FCampusSurface>& Materials,ACampusGameMode* World39)
+                        const TMap<FString,FCampusSurface>& Materials,ACampusGameMode* World39,bool Broadway)
 {
     if (!Data.IsObject() || !Data.HasMember("trees") || !Data["trees"].IsArray() ||
         !Data.HasMember("objects") || !Data["objects"].IsArray()) return false;
@@ -33,6 +37,12 @@ bool AddDistrictDetails(AActor* Site, const RValue& Data, const FSurveyRoads& Ro
         for (const auto& Entry:T.GetArray()) if (!Entry.IsNumber()) return false;
         const FVector Foot=ToWorld(T[0].GetDouble(),T[1].GetDouble(),T[2].GetDouble());
     if(FSurveyRoads::Park38(Foot.X,Foot.Y))continue;
+        if(Broadway&&MallTree50(Foot.X,Foot.Y))
+        {
+            // Preserve the established random stream for all other streets.
+            for(int32 Skip50=0;Skip50<119;++Skip50)Random.FRand();
+            continue;
+        }
         const double H=T[3].GetDouble()*100., R=T[4].GetDouble()*100.;
         const double Width=FMath::Clamp(H*.035,14.,61.);
         Add(Pipe,TEXT("Bark"),Foot+FVector(0,0,H*.29-8),{Width,Width,H*.58+16},FRotator::ZeroRotator);
@@ -62,6 +72,10 @@ bool AddDistrictDetails(AActor* Site, const RValue& Data, const FSurveyRoads& Ro
             !Obj[2].IsNumber() || !Obj[3].IsNumber()) return false;
         const FString Tag=UTF8_TO_TCHAR(Obj[0].GetString());
         FVector P=ToWorld(Obj[1].GetDouble(),Obj[2].GetDouble(),0.);
+        if(Broadway&&P.X>=-53000.&&P.X<=-44900.&&P.Y>=-16500.&&P.Y<=-11000.&&
+           (Tag==TEXT("bus_stop")||Tag==TEXT("post_box")))continue;
+        if(Broadway&&P.X>=-50900.&&P.X<=-47100.&&P.Y>=-16600.&&P.Y<=-11800.&&
+            (Tag==TEXT("street_lamp")||Tag==TEXT("signal")))continue;
         if(Tag==TEXT("bench")&&FSurveyRoads::Park38(P.X,P.Y))continue;
         P.Z=Roads.Height(P.X,P.Y);
         const FRotator Rot(0,90.-FMath::RadiansToDegrees(Obj[3].GetDouble()),0);
@@ -124,6 +138,7 @@ bool AddDistrictDetails(AActor* Site, const RValue& Data, const FSurveyRoads& Ro
     auto Stripe=[&](double East,double North,double W,double L,const TCHAR* Paint)
     {
         const double U=North*100., V=East*100.;
+        if(Broadway&&U<5600.&&V<0.)return;
         if (!Roads.Paved(U,V) || !Roads.Paved(U+50.*L,V) || !Roads.Paved(U-50.*L,V)) return;
         const double Front=Roads.Height(U+50.*L,V), Back=Roads.Height(U-50.*L,V);
         const double Left=Roads.Height(U,V-50.*W), Right=Roads.Height(U,V+50.*W);

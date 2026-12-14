@@ -18,7 +18,7 @@ RUNTIME = {
     "lighting": ["output/ue-dusk39/close/sync.json"],
     "audio": ["data/audio/quad.wav"],
     **{x: ["output/hero44/Campus/Content/" + x] for x in
-       ("District", "Dusk39", "Glen38", "Golden", "MetaHumans", "Movement", "Plaza46", "Field47", "Station48")},
+       ("District", "Dusk39", "Glen38", "Golden", "MetaHumans", "Movement", "Plaza46", "Field47", "Station48", "Broadway50")},
 }
 STUDIO = {
     "editable": ["output/hero44/Studio/Content/Hero/MC_Lin.uasset"],
@@ -34,7 +34,8 @@ REQUIRED = ("MetaHumans/MC_Lin/BP_MC_Lin.uasset", "MetaHumans/MC_Lin/Grooms/Hair
             "Plaza46/Sky46.uasset", "Plaza46/M_Air46.uasset",
             "Field47/M_Blade47.uasset", "Field47/M_Lawn47.uasset",
             "Field47/M_Hex47.uasset", "Field47/M_Butler47.uasset",
-            "Station48/Letters48.bin", "Station48/M_Station48.uasset")
+            "Station48/Letters48.bin", "Station48/M_Station48.uasset",
+            "Broadway50/Avenue50.bin", "Broadway50/M_Paving50.uasset")
 
 
 def fingerprint(paths: list[str]) -> dict:

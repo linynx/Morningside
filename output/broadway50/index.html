@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Morningside · Broadway &amp; W 110 St</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--yellow:#ffcf60}
+body{margin:0 auto;padding:clamp(14px,3vh,30px) clamp(14px,3vw,40px);max-width:1336px;color:#f6f5eb;background:#111617;font:16px/1.45 system-ui,sans-serif}
+header,nav,.tools,footer{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header{padding:14px 0 18px;border-top:5px solid currentColor}
+header strong{background:#ac251e;border-radius:50%;width:46px;height:46px;display:grid;place-items:center;font:750 29px Helvetica,Arial;color:#fff}
+header p,output,.tag{font:14px/1.5 ui-monospace,monospace;letter-spacing:.05em;color:#d0dadc;background:#111617}
+h1,h2,p,figure{margin:0}
+h1{font:700 clamp(20px,3vw,34px)/1.2 Helvetica,Arial;letter-spacing:-.04em}
+h2{font-size:clamp(15px,2vw,18px);font-weight:540}
+button,a{font:inherit;color:inherit}
+a{color:#d0dadc;background:#111617;text-underline-offset:4px}
+button{background:#111617;color:#f6f5eb;border:1px solid #687779;border-radius:5px;padding:7px 14px;cursor:pointer}
+button:focus-visible,a:focus-visible,.compare:focus-within{outline:3px solid var(--yellow);outline-offset:3px}
+button[aria-pressed=true],button:hover{background:#f6f5eb;border-color:#f6f5eb;color:#111617}
+nav{gap:7px;margin-bottom:13px}
+#canvas{display:grid;place-items:center;background:#090e0f}
+#screen{width:min(100%,105.6vh);aspect-ratio:1.6;position:relative;--split:44%}
+#frame,#older,.compare,.compare input{position:absolute;inset:0;width:100%;height:100%;margin:0}
+#older{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+.compare input{opacity:0;cursor:ew-resize}
+.divider{height:100%;position:absolute;left:var(--split);border-left:2px solid white;pointer-events:none;filter:drop-shadow(0 1px 3px #0009)}
+.divider:after{content:"↔";position:absolute;top:52%;left:-19px;background:white;color:black;font:22px/36px system-ui;width:36px;text-align:center;border-radius:50%}
+.tag{position:absolute;top:12px;background:#101419;color:#fff;padding:4px 9px;border-radius:3px;pointer-events:none}
+.tag:first-of-type{left:12px}.tag:last-of-type{right:12px}
+.tools{padding:13px 0;gap:10px}
+output{margin-left:auto}
+#strip{display:flex;gap:6px;overflow-x:auto;scrollbar-color:#596365 transparent;padding:2px 0 10px}
+#strip button{border:2px solid transparent;padding:0;display:flex;flex-shrink:0;overflow:hidden}
+#strip img{width:102px;height:64px;object-fit:cover;opacity:.6}
+#strip button[aria-pressed=true]{border-color:var(--yellow);background:#111617;color:#fff}
+#strip button[aria-pressed=true] img,#strip button:hover img{opacity:1}
+footer{margin-top:9px;gap:6px;color:#d0dadc;background:#111617;justify-content:space-between;font-size:14px}
+@media(max-width:690px){
+header{gap:9px;padding:12px 0}header strong{width:35px;height:35px;font-size:23px}
+header p{letter-spacing:0}
+h2{flex-basis:100%}
+nav{gap:5px}button{padding:6px 9px;font-size:14px}
+#strip img{width:82px;height:52px}
+}
+</style>
+<header><strong>1</strong><div><h1>Broadway &amp; W 110 St</h1><p>MORNINGSIDE / CATHEDRAL PKWY / 50</p></div></header>
+<nav aria-label="分组"></nav>
+<figure>
+<div id="canvas"><div id="screen">
+  <img id="frame" src="views/cross.png" alt="百老汇与 110 街交叉口">
+  <div class="compare" hidden>
+    <img id="older" src="../rail49/views/cathedral.png" alt="上一版的 110 街东北口">
+    <b class="tag">V49</b><b class="tag">V50</b>
+    <div class="divider"></div>
+    <input type="range" value="44" min="0" max="100" aria-label="左右拖动比较同一机位">
+  </div>
+</div></div>
+<figcaption class="tools"><h2 aria-live="polite"></h2>
+  <output></output><a id="full" href="views/cross.png" target="_blank" rel="noopener">原图</a>
+  <button id="prev" aria-label="上一张">←</button><button id="next" aria-label="下一张">→</button>
+</figcaption>
+</figure>
+<div id="strip" aria-label="画面缩略图"></div>
+<footer><p>UE 5.8 实机画面　·　方向键切换　·　建筑细节与信号周期含估算</p><a href="../rail49/index.html">沿 1 号线返回哥大 ↗</a></footer>
+<script>
+const sections=[
+ ["街角","views","cross Cathedral Parkway 与 Broadway|westside 从安全岛望向 Westside Market|gate 地铁东北入口|market 市场门前的果蔬摊|south 东南角的 H Mart|hmart 地铁东南口的人行道|parkway 西北角的餐饮店与站口|shelter M104 南行站|bus 东侧公交站|median 中央绿带的入口"],
+ ["前后对照","views","cathedral 左右拖动，对照 110 街东北口"],
+ ["地铁往返",".","trip/waiting 116 街下城站台候车|trip/inside 从哥大站进入车厢|trip/destination 到达 Cathedral Parkway|trip/exit 下车后走向西北口|trip/street 从西北口回到百老汇|back/stairs 从另一侧下到上城站台|back/clear 离开车厢回到哥大站|back/street 走出 116 街地铁站"],
+ ["步行","walk","produce 从东北口出发|northeast 沿市场走到街角|southeast 横过 110 街|headingwest 面向西侧过街|island 到达中央安全岛|southwest 走到街道西侧|northwest 经过西北角|downtown 下城方向站口|barnes 转身回到路口|eastbound 沿北侧斑马线向东|across 到达对面|return 回到出发地"],
+ ["绿带","rest","restSouth 在 H Mart 对面休息|restNorth 西北口对面的长椅|rest111 111 街树荫下|rest116 沿百老汇回到哥大"],
+ ["南行","down","approach 沿百老汇南下|junction 驾车通过 110 街"],
+ ["北行","up","approach 从南侧驶向路口|junction 沿中央绿带北上"],
+ ["街区","views","aerial 从西南侧俯瞰路口|top 四角的路缘和安全岛|mall 树冠下的中央绿带|north 沿百老汇望向北面|street 110 街的信号灯|corner 地铁西北口|bay 沿 110 街向东看|college 116 街的人行横道|campus 哥大一侧的地铁入口"],
+ ["夜景","views","dusk 暮色下的东北角|neon 亮灯后的市场与地铁口|night 西北角的夜景"]
+]
+const el=q=>document.querySelector(q),all=[],groups=[],tiles=[]
+function button(root,title,action){
+ const b=document.createElement("button")
+ b.type="button";b.title=title;b.setAttribute("aria-label",title);b.onclick=action;el(root).append(b);return b
+}
+sections.forEach(([name,path,items],group)=>{
+ const first=all.length
+ const b=button("nav",name,()=>show(first));b.textContent=name;groups.push(b)
+ items.split("|").forEach(item=>{
+  const [file,...words]=item.split(" "),title=words.join(" "),src=path+"/"+file+".png",i=all.length
+  all.push({src,title,group,file})
+  const t=button("#strip",title,()=>show(i)),img=new Image()
+  img.alt="";img.src=src;t.append(img);tiles.push(t)
+ })
+})
+let current=0,previous=true
+const older=el("#older"),compare=el(".compare"),slider=el("input")
+older.onerror=()=>{previous=false;compare.hidden=true;if(all[current].file==="cathedral")show(current)}
+if(older.complete&&!older.naturalWidth)older.onerror()
+slider.oninput=()=>el("#screen").style.setProperty("--split",slider.value+"%")
+function show(index){
+ current=(index+all.length)%all.length
+ const {src,title,group,file}=all[current]
+ compare.hidden=!previous||file!=="cathedral"
+ el("#frame").src=src;el("#frame").alt=title;el("#full").href=src
+ el("h2").textContent=file==="cathedral"&&!previous?"110 街东北口 · 本地未保留上一版截图":title
+ el("output").textContent=String(current+1).padStart(2,"0")+" / "+all.length
+ groups.forEach((b,i)=>b.setAttribute("aria-pressed",i===group))
+ tiles.forEach((b,i)=>b.setAttribute("aria-pressed",i===current))
+ const area=el("#strip"),tile=tiles[current].getBoundingClientRect()
+ area.scrollLeft+=tile.left-area.getBoundingClientRect().left-(area.clientWidth-tile.width)/2
+}
+el("#prev").onclick=()=>show(current-1)
+el("#next").onclick=()=>show(current+1)
+document.addEventListener("keydown",e=>{
+ if(e.target!==slider&&(e.key==="ArrowLeft"||e.key==="ArrowRight")){
+  e.preventDefault();show(current+(e.key==="ArrowLeft"?-1:1))
+ }
+})
+show(0)
+</script>
+</html>

@@ -189,6 +189,10 @@
 !/output/hero44/station48.command
 !/output/hero44/line_check49.py
 !/output/hero44/ride49.command
+!/output/hero44/avenue50.py
+!/output/hero44/paving50.py
+!/output/hero44/broadway50.command
+!/output/hero44/check50.py
 !/output/hero44/Studio/
 /output/hero44/Studio/*
 !/output/hero44/Studio/Studio.uproject
@@ -223,6 +227,9 @@
 !/output/rail49/
 /output/rail49/*
 !/output/rail49/index.html
+!/output/broadway50/
+/output/broadway50/*
+!/output/broadway50/index.html
 
 **/.env*
 **/.DS_Store

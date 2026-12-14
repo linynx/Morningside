@@ -314,9 +314,15 @@ struct FBuilder
 #include "Cathedral49.inl"
 #include "Tunnel49.inl"
 #include "Cabin49.inl"
+#include "Paving50.inl"
+#include "Signals50.inl"
+#include "Corners50.inl"
+#include "Furniture50.inl"
+#include "Mall50.inl"
 
 struct FTransit
 {
+    FSignalFaces50 SignalFaces;
     USceneComponent* ExitLeaf=nullptr;
     double Open=0.;
     bool Leaving=false;

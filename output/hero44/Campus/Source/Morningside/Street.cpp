@@ -162,6 +162,17 @@ bool InStreet(const FVector& P)
 #include "Misc/FileHelper.h"
 #include "Misc/CommandLine.h"
 #include "Serialization/MemoryReader.h"
+#include "Traffic50.inl"
+static_assert([]() constexpr
+{
+    bool Decision=false;
+    return !FBroadway50::MustStop(28.2,310.,810.,Decision)
+        && !FBroadway50::MustStop(30.9,32.,0.,Decision)
+        && FBroadway50::MustStop(31.,32.,0.,Decision)
+        && FBroadway50::MustStop(48.,0.,0.,Decision)
+        && !FBroadway50::MustStop(48.,-.1,160.,Decision)
+        && !FBroadway50::MustStop(0.,0.,0.,Decision);
+}(), "Amber blocked by a queue must not allow entry on red");
 
 // Each of the four shared meshes has its own paint, glass, rough and bright
 // sections plus four wheels. No runtime dependency on Three or the live site.
@@ -177,7 +188,11 @@ void AVisitor::Fleet36()
     if(Signature!=0x33313146 || Types!=4 || Count36!=18)return;
     struct FSpace36 { float X,Y,Angle; uint32 Kind,Hue; };
     TArray<FSpace36> Spaces;Spaces.SetNum(Count36);
-    for(auto& S: Spaces)Input<<S.X<<S.Y<<S.Angle<<S.Kind<<S.Hue;
+    for(auto& S: Spaces)
+    {
+        Input<<S.X<<S.Y<<S.Angle<<S.Kind<<S.Hue;
+        if(Input.IsError()||S.Kind>=4)return;
+    }
     struct FSection36
     {
         FVector Origin;
@@ -199,6 +214,7 @@ void AVisitor::Fleet36()
             if(Layer>=14 || !Nv || Nv>200000 || !Ni || Ni>700000 || Ni%3 ||
                 Input.Tell()+36*Nv+4*Ni>Input.TotalSize())return;
             auto& A=Geo36[Body*14+Layer];
+            if(A.V.Num())return;
             A.Origin=FVector(X,Y,Z);
             A.V.Reserve(Nv);A.N.Reserve(Nv);A.C.Reserve(Nv);A.T.Reserve(Nv);
             for(uint32 I=0;I<Nv;++I)
@@ -216,17 +232,107 @@ void AVisitor::Fleet36()
             A.Id.SetNumUninitialized(Ni);
             Input.Serialize(A.Id.GetData(),Ni*4);
             for(auto I:A.Id)if(I<0 || uint32(I)>=Nv)return;
+            // One rubber strip in the sedan source extends 46 m along the
+            // road. Reject the disconnected tail before building either LOD.
+            if(Body==2&&Layer==0)
+            {
+                int32 Count=0;
+                for(int32 J=0;J<A.Id.Num();J+=3)
+                {
+                    if(A.V[A.Id[J]].X>252.||A.V[A.Id[J+1]].X>252.||A.V[A.Id[J+2]].X>252.)continue;
+                    for(int32 K=0;K<3;++K)A.Id[Count++]=A.Id[J+K];
+                }
+                A.Id.SetNum(Count);
+                for(auto& V:A.V)if(V.X>252.)V=FVector::ZeroVector;
+            }
         }
     }
     if(Input.IsError() || Input.Tell()!=Input.TotalSize())return;
     auto* Glass36=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/District/M_ClearPane.M_ClearPane"));
     auto* Shell36=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Golden/M_Window.M_Window"));
     if(!Glass36 || !Shell36)return;
+    auto* Lenses50=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Golden/M_Stone.M_Stone"));
+    if(!Lenses50)return;
+    Broadway50=MakeShared<FBroadway50>();
+    auto& Service=*Broadway50;
+    Service.Legacy=Cars.Num()-1;
+    Service.Trace=FParse::Param(FCommandLine::Get(),TEXT("Traffic50"));
+    FBroadway50::FShape Models[3];
+    for(int32 J=0;J<3;++J)for(int32 K=0;K<14;++K)Models[J].Read(Geo36[J*14+K],K);
+    auto Spawn=[&](const FTransform& Pose,bool Detail=false)
+    {
+        auto* Vehicle=GetWorld()->SpawnActor<AActor>();
+        auto* Base=NewObject<USceneComponent>(Vehicle);
+        Vehicle->SetRootComponent(Base);
+        Base->RegisterComponent();
+        Vehicle->SetActorTransform(Pose);
+        if(!Detail)Cars.Add(Vehicle);
+        return Vehicle;
+    };
+    for(int32 Model=0;Model<3;++Model)
+    {
+        FBroadway50::FShape Exact;
+        for(int32 K=0;K<14;++K)Exact.Read(Geo36[Model*14+K],K,true);
+        for(int32 K=0;K<FBroadway50::NearPerShape;++K)
+            Service.Skin(Spawn(FTransform::Identity,true),Exact,0,false,Shell36,Lenses50,&Service.Pool[Model][K]);
+    }
+    const auto& Roads=Game->District;
+    auto Equip=[&](AActor* Vehicle,int32 Seq,bool Parked)
+    {
+        const int32 Type=(Seq*13+Seq/4)%3;
+        Service.Skin(Vehicle,Models[Type],(Seq*17+Seq/3)%15,Parked,Shell36,Lenses50);
+        Service.Units.Last().Kind=Type;
+        Service.Animate(Service.Units.Last(),Roads,Vehicle->GetActorTransform(),0.,0.,Parked?0.:Game->Lit39,false,true);
+    };
+    // Keep the old four loops and their odometers, with the new bodywork.
+    for(int32 I=1;I<=Service.Legacy;++I)Equip(Cars[I],I,false);
+    int32 Samples=0,Missed=0;
+    for(double S:{1.,-1.})
+    {
+        constexpr int32 N=FBroadway50::PerWay;
+        for(int32 K=0;K<N;++K)
+        {
+            // A staggered stream rather than opposing cars in lockstep.
+            const double Step=FBroadway50::Run/N;
+            const double D=Step*(K+(S>0.?.128:.625)+.074*FMath::Sin(2.37*K));
+            const auto Pose=FBroadway50::At(Roads,S,D);
+            const int32 Seq=Cars.Num()+K;
+            Equip(Spawn(Pose),Seq,false);
+            auto& U=Service.Units.Last();
+            U.Phase=D;
+            U.Speed=810.;
+        }
+        for(double D=0;D<=FBroadway50::Run;D+=25.)
+        {
+            const auto Pose=FBroadway50::At(Roads,S,D);
+            ++Samples;
+            if(!Roads.Room(Pose.GetLocation(),Pose.Rotator().Yaw))++Missed;
+        }
+    }
+    // Background parking only, away from station lips, the crosswalks and
+    // the two M104 stops. Only the original 18 have rigged entry points.
+    for(double S:{1.,-1.})
+    {
+        const double East=S>0.?-12855.:-15570.;
+        for(double X:{-55490.,-54770.,-53950.,-53170.,-52260.,-51460.,-46390.,
+                      -45620.,-44730.,-43840.,-43180.,-42510.,-38810.,-38120.,-37240.})
+        {
+            if(FMath::Abs(X-(S>0.?-45540.:-52510.))<1480.)continue;
+            if(S>0.?X>-52000.&&X<-51000.:X>-46500.&&X<-46000.)continue;
+            const FVector Park(X,East+7.*FMath::Sin(X*.1),0.);
+            const double Yaw=(S>0.?0.:180.)+.8*FMath::Sin(X*.03);
+            if(!Roads.Room(Park,Yaw)||!TrafficClear(-1,Park,Yaw))continue;
+            const int32 Seq=Cars.Num()+int32(S*3);
+            Equip(Spawn(Roads.Pose(Park,Yaw)),Seq,true);
+        }
+    }
+    UE_LOG(LogTemp,Display,TEXT("Traffic50 legacy=%d through=%d parked=%d meshes=%d triangles=%d road=%d/%d"),
+        Service.Legacy,2*FBroadway50::PerWay,Service.Parked,Service.Units.Num(),Service.Tris,Samples-Missed,Samples);
+    if(bTesting&&Missed)++TestFailures;
     FirstCar36=Cars.Num();
     int32 Tris36=0,Safe36=0;
     for(const auto& S:Spaces)
     {
-        if(S.Kind>=4)return;
         const FVector Park(S.Y*100.,S.X*100.,0.);
         const auto Spot36=Game->District.Pose(Park,S.Angle);
         auto* Unit=GetWorld()->SpawnActor<AActor>();
@@ -507,6 +613,10 @@ void AVisitor::Cast36()
         }
     }
     if(Input.IsError() || Input.Tell()!=Input.TotalSize())return;
+    if(Game->Rail48)
+    {
+        #include "Pedestrians50.inl"
+    }
     for(auto& Path:Data->Routes)
     {
         for(int32 I=0;I<Path.Count;I++)
@@ -526,6 +636,7 @@ void AVisitor::Cast36()
             Walker.Size=.934+.017*((Id*7)%6);
             Walker.Stride=Data->Strides[Skin]*Walker.Size;
             Walker.Pace=109.+((Id*29)%38);
+            if(Id>=25)Walker.Pace=119.+((Id-25)/5)*4.;
             Walker.Phase=FMath::Fmod(Id*.27683,1.);
             Walker.D=Path.Length*(I+.27+.17*FMath::Sin(Id*2.53))/Path.Count;
             Unit->SetActorScale3D(FVector(Walker.Size));
@@ -558,8 +669,17 @@ void AVisitor::MoveCast36(float Dt)
         const double Out=(!bDrone && Distance<180. && FMath::Abs(Gap)<76.) ?
             (Gap<0?-1.:1.)*(76.-FMath::Abs(Gap))*FMath::Clamp((180.-Distance)/95.,0.,1.) :0.;
         Person.Yield=FMath::FInterpTo(Person.Yield,Out,Dt,8.);
+        const bool AtMarket=Foot.X< -42400.&&Foot.Y< -9200.;
+        if(AtMarket)Person.Yield=FMath::Clamp(Person.Yield,-30.,30.);
         Foot+=Side36*Person.Yield;
         Foot.Z=Game->District.Height(Foot.X,Foot.Y)+1.4;
+        if(AtMarket)
+        {
+            FHitResult Contact;
+            if(GetWorld()->LineTraceSingleByChannel(Contact,Foot+FVector(0,0,22.),Foot-FVector(0,0,14.),
+                ECC_Visibility,FCollisionQueryParams(SCENE_QUERY_STAT(Broadway50Ground),true,this)))
+                Foot.Z=Contact.ImpactPoint.Z+1.4;
+        }
         Person.Model->SetWorldLocationAndRotation(Foot,FVector(V.Z,V.W,0.).Rotation());
         Person.Since+=Dt;
         if(Person.Since>(Distance<2450.?0.:(Distance<6200.?.052:.126)))
@@ -595,6 +715,11 @@ void AVisitor::CreateStreetLife()
         Car->SetRootComponent(Root);
         Root->RegisterComponent();
         Cars.Add(Car);
+    }
+    auto BuildBasic=[&](int32 I)
+    {
+        auto* Car=Cars[I].Get();
+        auto* Root=Car->GetRootComponent();
         const FColor Body = Colors[(I == 0) ? 0 : 1 + I % 5];
         const FColor Tire(24,28,32), Glass(54,87,109), Alloy(161,175,186);
         auto Part = [&](FVector Pos, FVector Size, FColor Tint, bool Round = false)
@@ -698,7 +823,8 @@ void AVisitor::CreateStreetLife()
             if (Game->District.Enabled()) Car->SetActorTransform(Game->District.Pose({-200,-12910,0},0));
             else Car->SetActorLocation(FVector(-200,-12800,0));
         }
-    }
+    };
+    BuildBasic(0);
     UpdateTraffic(0);
     if (Game->District.Enabled() && FParse::Param(FCommandLine::Get(),TEXT("CampusTest")))
     {
@@ -715,6 +841,8 @@ void AVisitor::CreateStreetLife()
     }
 
     if(Game->District.Enabled()){Fleet36(); Cast36();}
+    // Keep all cars visible if the local fleet or its materials are missing.
+    if(!Broadway50)for(int32 I=1;I<VehicleCount;++I)BuildBasic(I);
     const FVector Routes[][2] = {
         {{-65,-10900,90}, {-65,10900,90}}, {{-345,-11100,90}, {-345,11100,90}},
         {{-1500,-8700,90}, {-1500,8700,90}}, {{-9600,640,90}, {-1750,640,90}},
@@ -829,9 +957,112 @@ void AVisitor::UpdateTraffic(float Dt)
                     FVector::Dist2D(P,Active37()->GetActorLocation())<590.) continue;
                 if (Dt>0 && (!TrafficClear(J,P,Next.Rotator().Yaw) ||
                     (!bDriving && !bDrone && FVector::Dist(P,GetActorLocation())<320.))) continue;
+                if(Broadway50)
+                {
+                    // Yield before swinging into the uptown through lane.
+                    // Waiting for a bumper overlap would strand two cars at
+                    // the same corner. Leave room for a complete turn.
+                    auto Margin=[](const FTransform& At)
+                    {
+                        const FVector Where=At.GetLocation();
+                        return FMath::Abs(Where.Y-FBroadway50::UpLane(Where.X))
+                            -250.-152.*FMath::Abs(At.GetUnitAxis(EAxis::X).Y);
+                    };
+                    if(Margin(Cars[J]->GetActorTransform())>=0.&&Margin(Next)<0.)
+                    {
+                        bool Occupied=false;
+                        for(int32 K=1;K<=FBroadway50::PerWay;++K)
+                        {
+                            const double D=Cars[Broadway50->Legacy+K]->GetActorLocation().X-P.X;
+                            if(D>=-2200.&&D<630.){Occupied=true;break;}
+                        }
+                        if(Occupied)continue;
+                    }
+                    auto& Vehicle=Broadway50->Units[J-1];
+                    const double Turn=FMath::DegreesToRadians(FMath::FindDeltaAngleDegrees(
+                        Cars[J]->GetActorRotation().Yaw,Next.Rotator().Yaw));
+                    const double Steer=Advance>0.?FMath::Atan(291.*Turn/Advance):0.;
+                    Broadway50->Animate(Vehicle,Game->District,Next,Advance,Steer,Game->Lit39,false,
+                        FVector::DistSquared(P,GetActorLocation())<15000.*15000.);
+                }
                 S+=Advance;
                 Cars[J]->SetActorTransform(Next);
             }
+        if(Broadway50)
+        {
+            auto& Service=*Broadway50;
+            const double Seconds=GetWorld()->GetTimeSeconds();
+            const double Phase50=FMath::Fmod(Seconds,60.);
+            const double Step=FMath::Min(.1f,Dt);
+            for(int32 K=0;K<2*FBroadway50::PerWay;++K)
+            {
+                const int32 J=Service.Legacy+1+K;
+                auto& U=Service.Units[J-1];
+                AActor* Vehicle=Cars[J];
+                const double S=K<FBroadway50::PerWay?1.:-1.;
+                const FVector Current=Vehicle->GetActorLocation();
+                const double Line=S>0.?-50600.:-47500.;
+                const double Halt=(Line-Current.X)*S-273.;
+                // Amber commits only vehicles too close to stop comfortably.
+                // Phase and stop bars match the W 110 St signal heads.
+                const bool Red=FBroadway50::MustStop(Phase50,Halt,U.Speed,U.Committed);
+                double Gap=Red?Halt:1.e6;
+                auto Ahead=[&](const FVector& P,double Buffer,double Width)
+                {
+                    const double Along=(P.X-Current.X)*S;
+                    if(Along>0.&&Along<2600.&&FMath::Abs(P.Y-Current.Y)<Width&&FMath::Abs(P.Z-Current.Z)<215.)
+                        Gap=FMath::Min(Gap,FMath::Max(0.,Along-Buffer));
+                };
+                for(const auto& Other:Cars)
+                {
+                    if(Other==Vehicle)continue;
+                    const FVector P=Other->GetActorLocation();
+                    if(FMath::Abs(P.X-Current.X)>2600.||FMath::Abs(P.Y-Current.Y)>460.)continue;
+                    const double Crossing=FMath::Abs(Other->GetActorForwardVector().Y);
+                    Ahead(P,678.-128.*Crossing,219.+153.*Crossing);
+                }
+                if(!bDriving&&!bDrone)Ahead(GetActorLocation(),449.,183.);
+                if(Mode37&&Mode37!=3&&Active37())Ahead(Active37()->GetActorLocation(),762.,311.);
+                const double Free=825.+21.*(K%5);
+                const double Wanted=FMath::Min(Free,FMath::Sqrt(Gap*541.));
+                double Speed=FMath::Clamp(Wanted,U.Speed-378.*Step,U.Speed+197.*Step);
+                double Advance=FMath::Min(Gap,Step*(Speed+U.Speed)*.5);
+                double D=U.Phase+Advance;
+                if(D>=FBroadway50::Run)D-=FBroadway50::Run;
+                auto Next=FBroadway50::At(Game->District,S,D);
+                if(!TrafficClear(J,Next.GetLocation(),Next.Rotator().Yaw)||
+                    (!bDriving&&!bDrone&&FVector::Dist(Next.GetLocation(),GetActorLocation())<317.))
+                {
+                    Advance=Speed=0.;
+                    D=U.Phase;
+                    Next=Vehicle->GetActorTransform();
+                }
+                if(Gap<.01)Speed=0.;
+                if(Speed<.1&&U.Speed>=.1&&Red&&Halt<1.)
+                {
+                    ++Service.Stopped;
+                    U.Held=true;
+                    if(Service.Trace)UE_LOG(LogTemp,Display,TEXT("Traffic50 stop J=%d S=%.0f N=%.2f phase=%.2f"),J,S,Current.X,Phase50);
+                }
+                if(U.Held&&Speed>.1)
+                {
+                    ++Service.Released;
+                    U.Held=false;
+                    if(Service.Trace)UE_LOG(LogTemp,Display,TEXT("Traffic50 go J=%d S=%.0f N=%.2f phase=%.2f"),J,S,Current.X,Phase50);
+                }
+                if(Halt>=0.&&Advance>Halt)
+                {
+                    ++Service.Passed;
+                    if(Service.Trace)UE_LOG(LogTemp,Display,TEXT("Traffic50 pass J=%d S=%.0f phase=%.2f v=%.1f total=%d stopped=%d released=%d"),J,S,Phase50,Speed,Service.Passed,Service.Stopped,Service.Released);
+                }
+                Service.Animate(U,Game->District,Next,Advance,0.,Game->Lit39,Speed<5.||Speed<U.Speed-.1,
+                    FVector::DistSquared(Current,GetActorLocation())<15000.*15000.);
+                if(Advance>.0)Vehicle->SetActorTransform(Next);
+                U.Speed=Speed;
+                U.Phase=D;
+            }
+            Service.DetailCars(CineLens38>0.f?CineEye38:GetActorLocation());
+        }
         return;
     }
     const double Seconds = GetWorld()->GetTimeSeconds();

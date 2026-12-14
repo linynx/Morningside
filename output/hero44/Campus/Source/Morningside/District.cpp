@@ -85,7 +85,13 @@ bool FSurveyRoads::Paved(double North,double East) const
     if(East>14700. && East<32700. && North>-25590. && North< -24215.)
         return North>= -25355. && North<= -24454.;
     const int32 I=FMath::FloorToInt(East*.02+.5)+2048, J=FMath::FloorToInt(North*.02+.5)+2048;
-    return uint32(I)<4096 && uint32(J)<4096 && (Mask[J*512+(I>>3)] & (128>>(I&7)));
+    if(uint32(I)>=4096 || uint32(J)>=4096)return false;
+    const int Slot=J*512+(I>>3), Bit=128>>(I&7);
+    if(Mask[Slot]&Bit)return true;
+    // Two isolated half-metre raster gaps at W 111 St. Preserve the
+    // median noses and sidewalk by requiring pavement on BOTH sides.
+    return ((J==1221 && I>=1771 && I<=1795)||(J==1243 && I>=1736 && I<=1760))
+        && (Mask[Slot-512]&Mask[Slot+512]&Bit);
 }
 
 bool FSurveyRoads::Room(const FVector& P,double Yaw) const

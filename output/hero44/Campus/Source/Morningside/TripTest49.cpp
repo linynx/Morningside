@@ -7,6 +7,7 @@
 
 struct FTripTest49
 {
+    FVector Previous50=FVector::ZeroVector;
     TArray<FVector> Route;
     int Stage=0,Step=0,Since=0,MotorFrames=0,Air=0,Wait=0;
     double Peak=0.,Worst=0.,LastX=0.,LastSpeed=0.;
@@ -39,7 +40,10 @@ void AVisitor::Prove49(float Dt,int32 F)
             Reason,T.Stage,T.Step,F,*P.ToCompactString(),R.LocalX,R.LocalY,R.Speed,R.Leaf,int(R.Inside),R.Stop);
         T.Done=true;FPlatformMisc::RequestExit(false);
     };
-    if(!Game->Rail48||!HeroBody42||!PC||!GetActorEnableCollision())return Finish(TEXT("world"));
+    if(!Game->Rail48||!HeroBody42||!PC)return Finish(TEXT("world"));
+    #include "Drive50.inl"
+    if(!GetActorEnableCollision())return Finish(TEXT("collision"));
+    #include "View50.inl"
     if(Head)
     {
         struct FShot{const TCHAR* Name;FVector At,Look;float Lens;};
@@ -110,6 +114,8 @@ void AVisitor::Prove49(float Dt,int32 F)
         return false;
     };
     const int Age=F-T.Since;
+    #include "Crossing50.inl"
+    #include "Rest50.inl"
     if(F>13600||Age>4100||P.Z<-570)return Finish(TEXT("bounds"));
     switch(T.Stage)
     {

@@ -120,6 +120,25 @@ struct FGarden46
         }
     }
 
+    void Spray50(FVector C,double Radius,double Floor,int Tone,FRandomStream& Rand,int Count)
+    {
+        if(!Mats[0])return;
+        const FColor Palette[]={{67,101,51},{76,111,47},{108,127,58},{56,83,46},
+            {77,100,53},{129,133,63},{119,96,46}};
+        auto Color=FLinearColor::FromSRGBColor(Palette[Tone]);
+        const double First=Rand.FRandRange(0,6.28f);
+        for(int K=0;K<Count;++K)
+        {
+            const double Angle=First+2.39996*K;
+            Fan(C,Radius,Floor,Angle,2.*(K+.5)/Count-1.,0,true,Color,Rand);
+        }
+        if(Radius<58.&&Count>=10)
+            for(int K=0;K<4;++K)
+            {
+                const double T=First+K*1.58;
+                Twig(C,FVector(FMath::Cos(T),FMath::Sin(T),.5).GetSafeNormal(),Radius,Color,Rand,Floor);
+            }
+    }
     void Finish()
     {
         if(!Mats[0])return;

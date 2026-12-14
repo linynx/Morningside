@@ -69,6 +69,7 @@ void ACampusGameMode::UpdateRail48(double Dt,const FVector& Feet,bool OnFoot)
         RailMix48=Rail48->Advance(Dt,Feet-Station48::Origin,OnFoot,Wait49);
         RailSound49=Rail48->Noise;
         Rider49=Rail48->Rider;
+        Rail48->SignalFaces.Tick(GetWorld()->GetTimeSeconds());
     }
     Wait49=false;
 }
@@ -488,6 +489,8 @@ bool ACampusGameMode::ImportScene(const FString& File)
         RailMat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Station48/M_Station48.M_Station48"));
     Station48::FBuilder Rail(Site,RailMat);
     const bool Subway=RailMat&&Rail.LoadType();
+    Station48::FPaving50 Avenue;
+    const bool Broadway=Subway&&Avenue.Load();
     for (const auto& M : Doc["meshes"].GetArray())
     {
         if (!M.IsObject() || !M.HasMember("vertices") || !M.HasMember("indices") ||
@@ -642,6 +645,9 @@ bool ACampusGameMode::ImportScene(const FString& File)
             const bool Flip=Stringer && ReverseStringer46(A,B,C);
             if(Flip){Swap(B,C);++StringerCount46;}
             if(Grade38&&FSurveyRoads::Park38((A.X+B.X+C.X)/3.,(A.Y+B.Y+C.Y)/3.)){++Retired38;continue;}
+            if(Broadway&&Grade38&&Avenue.Inside((A+B+C)/3.))continue;
+            if(Broadway&&ObjectName.StartsWith(TEXT("District • Blocks / "))&&Station48::ReplaceCorner50(A,B,C))
+            {++Avenue.Facades;continue;}
             const FVector Normal = ((C - A) ^ (B - A)).GetSafeNormal();
             if (Normal.IsNearlyZero()) continue;
             const int32 Finish47=FieldLayout.Classify((A+B+C)/3.,Normal);
@@ -781,6 +787,14 @@ bool ACampusGameMode::ImportScene(const FString& File)
             if (bSolid) ++SolidTriangles;
         }
     }
+    if(Broadway&&Doc.HasMember("district")&&Doc["district"].HasMember("trees"))
+    {
+        Rail.StaticOffset=-Station48::Origin;
+        Station48::Mall50(Rail,District,Garden,Doc["district"],MallSeats50);
+        Station48::Furniture50(Rail,District);
+        Rail.Flush();
+        Rail.StaticOffset=FVector::ZeroVector;
+    }
     Garden.Finish();
     FieldLayout.Finish();
     if(FieldSeats47.Num()==8)
@@ -843,6 +857,16 @@ bool ACampusGameMode::ImportScene(const FString& File)
     if(Subway)
     {
         Rail48=MakeShared<Station48::FTransit>();
+        if(Broadway)
+        {
+            Avenue.Make(Site,SubwayCuts);
+            Rail.StaticOffset=-Station48::Origin;
+            Station48::Corners50(Rail,District,Materials.FindRef(TEXT("Glass1")).Shader);
+            Rail.Flush();
+            Station48::Signals50(Rail,District,this,Rail48->SignalFaces);
+            Rail.Flush();
+            Rail.StaticOffset=FVector::ZeroVector;
+        }
         Rail48->Build(Rail,SubwayCuts);
         Metro48=Places.Num();
         FDestination& D=Places.AddDefaulted_GetRef();
@@ -863,7 +887,7 @@ bool ACampusGameMode::ImportScene(const FString& File)
     }
     if(!Glen38())return false;
     if (District.Enabled() && (!Doc.HasMember("district") ||
-        !AddDistrictDetails(Site,Doc["district"],District,Materials,this))) return false;
+        !AddDistrictDetails(Site,Doc["district"],District,Materials,this,Broadway))) return false;
     UE_LOG(LogTemp,Display,TEXT("113th geometry %d hardware triangles, %d glass triangles, %d hidden arc triangles, %d baked samples"),
         Metal36,Pane36,Gap36,SurveyValues36);
     CaptureReflections(Site, Windows);
