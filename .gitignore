@@ -176,6 +176,11 @@
 !/output/hero44/clouds46.py
 !/output/hero44/plaza46.command
 !/output/hero44/plaza_check.py
+!/output/hero44/field47.py
+!/output/hero44/butler47.py
+!/output/hero44/field_check.py
+!/output/hero44/field47.command
+!/output/hero44/verify47.py
 !/output/hero44/Studio/
 /output/hero44/Studio/*
 !/output/hero44/Studio/Studio.uproject
@@ -201,6 +206,9 @@
 !/output/plaza46/
 /output/plaza46/*
 !/output/plaza46/index.html
+!/output/field47/
+/output/field47/*
+!/output/field47/index.html
 
 **/.env*
 **/.DS_Store

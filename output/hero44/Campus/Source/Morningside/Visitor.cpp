@@ -196,6 +196,7 @@ void AVisitor::BeginPlay()
     if(!Album39.IsEmpty()){bFirstPerson=true;Run39=false;Visit38(16);}
     Boot42();
     FParse::Value(FCommandLine::Get(),TEXT("CheckDoors46="),CheckPath46);
+    FParse::Value(FCommandLine::Get(),TEXT("CheckSeat47="),BenchPath47);
     if(FParse::Value(FCommandLine::Get(),TEXT("Survey46="),Survey46) && !Survey46.IsEmpty())
     {
         IFileManager::Get().MakeDirectory(*Survey46,true);
@@ -587,6 +588,7 @@ void AVisitor::Announce(const FString& Message)
 void AVisitor::TravelTo(int32 Destination)
 {
     if (!Game || !Game->Places.IsValidIndex(Destination)) return;
+    if(SitStage47)ExitSeat47();
     Reset37();
     Park36();
     End38();
@@ -616,6 +618,7 @@ void AVisitor::ReadControls(APlayerController* PC, float Dt)
     const int32 Count = Game->Buildings.Num();
     if (Press(EKeys::H)) bShowHud = !bShowHud;
     if (Press(EKeys::R)) { TravelTo(0); return; }
+    if(SitControls47(PC,Dt))return;
     if(Trail38!=INDEX_NONE && (Down(EKeys::W)||Down(EKeys::A)||Down(EKeys::S)||Down(EKeys::D)||
         (Press(EKeys::T)||Press(EKeys::M)||Press(EKeys::B)||Press(EKeys::F)||Press(EKeys::G)||
         Press(EKeys::N)||Press(EKeys::I)||Press(EKeys::U)||Press(EKeys::SpaceBar))))End38();
@@ -819,7 +822,8 @@ void AVisitor::Tick(float Dt)
         }
         if (ShotFrames > 153) FPlatformMisc::RequestExit(false);
     }
-    if(!CheckPath46.IsEmpty())CheckDoors46(Dt,Frame39++);
+    if(!BenchPath47.IsEmpty())CheckSeat47(Dt,Frame39++);
+    else if(!CheckPath46.IsEmpty())CheckDoors46(Dt,Frame39++);
     else if(!Survey46.IsEmpty())Observe46(Frame39++);
     else if(TestSteps45)TickSteps45(Dt);
     else if(HeroTestTime42>=0.f)Exercise42(Dt);
@@ -834,6 +838,7 @@ void AVisitor::Tick(float Dt)
     {
         if (auto* PC = Cast<APlayerController>(GetController())) ReadControls(PC, Dt);
     }
+    if(SitStage47)MoveSeat47(Dt);
     Step37(Dt);
     Game->Light39(CineLens38?CineEye38:GetActorLocation());Lights39();
     if (GetActorLocation().Z < -4800) TravelTo(0);

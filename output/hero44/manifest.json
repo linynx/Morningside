@@ -103,6 +103,14 @@
       "bytes": 20133508,
       "sha256": "ee63d8455618691b587366d81d32af908ee703d451f1bab083c2c2711729114d"
     },
+    "Field47": {
+      "paths": [
+        "output/hero44/Campus/Content/Field47"
+      ],
+      "count": 4,
+      "bytes": 47477,
+      "sha256": "85fc9d2590e7c44c6c9d276105cf07cc037239c34828eab83eb1d36f371f20f4"
+    },
     "editable": {
       "paths": [
         "output/hero44/Studio/Content/Hero/MC_Lin.uasset"

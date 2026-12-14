@@ -41,6 +41,7 @@ public:
     FString Problem;
     FSurveyRoads District;
     TArray<FVector> PlazaFinish45;
+    TArray<FVector> FieldSeats47;
     UPROPERTY() TObjectPtr<USceneComponent> Hub36;
     int32 Pane36=0,Metal36=0,Gap36=0;
     int32 FirstPlace = 0;
@@ -121,6 +122,20 @@ public:
     FString Album39;
     FString Survey46;
     void Observe46(int32 Frame);
+    FString BenchPath47;
+    TSharedPtr<struct FSeatTest47> TestSeat47;
+    int32 Seat47=INDEX_NONE, SitStage47=0;
+    double Elapsed47=0., Dip47=0., Rest47=0., Heading47=0., Landing47=0.;
+    FVector Mark47=FVector::ZeroVector;
+    FTransform ShoeSocket47[2];
+    bool StandRequested47=false;
+    int32 ClosestSeat47()const;
+    bool SitControls47(APlayerController* PC,float Dt);
+    bool BeginSeat47();
+    void ExitSeat47();
+    void MoveSeat47(float Dt);
+    void PoseSeat47(class UCampusGait* Gait);
+    void CheckSeat47(float Dt,int32 F);
     FString CheckPath46;
     TSharedPtr<struct FDoorTest46> DoorTest46;
     void CheckDoors46(float Dt,int32 F);

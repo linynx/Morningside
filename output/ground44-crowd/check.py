@@ -63,9 +63,26 @@ def scene(path):
             stop = end if end >= 0 else len(mm)-3
             head = mm[i:i+240]
             assert head.startswith(b'{"name":')
-            if b'"collision":true' in head or b'"District glazing"' in head:
+            field = b'"Campus slate"' in head or (b'Front lawns"' in head and b'"Grass' in head)
+            if b'"collision":true' in head or b'"District glazing"' in head or field:
                 m = json.loads(mm[i:stop+1])
-                if m['collision'] or not m['name'].endswith('Entry glass'):
+                if m['collision'] or (m['material']=='District glazing' and not m['name'].endswith('Entry glass')):
+                    yield m
+                elif (m['material']=='Campus slate' and m['name']=='Ground • Terraces') or (
+                    m['material'] in ('Grass', 'Grass3') and m['name']=='Garden • Front lawns'):
+                    # V47 promotes only the walking faces. Test in the original
+                    # east/north axes, independent of UE's handedness swap.
+                    verts = np.asarray(m['vertices']).reshape(-1,3)
+                    faces = np.asarray(m['indices']).reshape(-1,3)
+                    a,b,c = verts[faces].transpose(1,0,2)
+                    norm = np.cross(b-a,c-a)
+                    east,north,_ = ((a+b+c)/3.).T
+                    mask = (north < -22.) & (norm[:,2] > .9*np.linalg.norm(norm,axis=1))
+                    if m['material']=='Campus slate':
+                        mask &= abs(east)<8.35
+                    else:
+                        mask &= (north>-103.) & (abs(east)<48.)
+                    m['indices'] = faces[mask].ravel()
                     yield m
             if end < 0:
                 break

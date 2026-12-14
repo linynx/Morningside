@@ -254,6 +254,7 @@ void AVisitor::Pose42(float Dt)
     const float Speed=(bDriving||bDrone)?0.f:float(GetVelocity().Size2D());
     MotionGraph->AdvanceGait(Dt,Speed);
     PlaceFeet45(MotionGraph,Dt,!InCar&&!bDrone&&!bDriving&&Mode37==0);
+    if(SitStage47>=3 && !InCar)PoseSeat47(MotionGraph);
     const int32 State=Speed<7.f?0:Speed<260.f?1:2;
     HeroLog42-=Dt;
     if(State==HeroState42&&(HeroLog42>0.f||(!bTraceHero42&&HeroTestTime42<0.f)))return;

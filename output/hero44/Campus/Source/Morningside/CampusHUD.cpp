@@ -170,7 +170,9 @@ void ACampusHUD::DrawHUD()
                 Here.X<-24000.&&Here.X>-27400.?TEXT("West 113th Steps"):TEXT("Morningside Park");
         Label(Place, 49, 63, 22, Paper, 308);
         Box(Width - 418, Height - 91, 388, 54, Ink);
-        Label(Player->bDriving ? TEXT("W / S   Throttle     A / D   Steer     Space   Brake") :
+        Label(Player->SitStage47>0 ? TEXT("E   Stand up      V   View      Mouse   Look") :
+            Player->ClosestSeat47()!=INDEX_NONE ? TEXT("E   Sit on stone bench     Shift   Jog") :
+            Player->bDriving ? TEXT("W / S   Throttle     A / D   Steer     Space   Brake") :
             Player->bDrone ? TEXT("WASD   Fly     Q / E   Height     Shift   Fast") :
             Player->HasHero42() ? TEXT("WASD   Walk    Shift   Jog    Tab   Portrait") :
             TEXT("WASD   Walk     Shift   Run     Space   Jump"), Width-402, Height-84, 15, Paper, 355);

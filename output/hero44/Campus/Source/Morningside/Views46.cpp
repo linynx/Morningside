@@ -1,5 +1,6 @@
 #include "Campus.h"
 #include "UnrealClient.h"
+#include "Misc/CommandLine.h"
 
 // Repeatable survey in the gameplay renderer. All distances below are metres
 // in the source model (east, uptown, height). Camera zero is the player view.
@@ -30,16 +31,38 @@ void AVisitor::Observe46(int32 Frame)
         {TEXT("columns"), {0,40.32,4.38}, {0,71.34,14.28}, 77.f, 21.12},
         {TEXT("lamps"), {-25.71,24.82,4.28}, {-4.8,60.1,10.4}, 75.f, 20.27}
     };
-    constexpr int32 Wait=24;
+    static const FView Field[]={
+        {TEXT("lawn"),{0,-21.84,3.00},{0,-111,5.7},69.f,14.67},
+        {TEXT("lawnLow"),{-5.82,-29.22,1.96},{-6.,-107.,5.3},69.f,16.2},
+        {TEXT("turf"),{2.62,-46.82,.59},{4.9,-51.37,.71},76.f,15.1},
+        {TEXT("path"),{5.61,-37.91,1.68},{7.1,-35.53,.28},72.f,14.67},
+        {TEXT("bench"),{-5.64,-49.11,1.83},{-8.12,-50.7,.82},83.f,14.67},
+        {TEXT("field"),{31,-63.7,1.96},{-4,-83.,3.1},76.f,16.2},
+        {TEXT("south"),{-16.6,-57.2,2.03},{3,-109,9.5},74.f,14.67},
+        {TEXT("butler"),{.2,-58.4,2.01},{0,-109,10.55},81.f,15.7},
+        {TEXT("entry"),{1.18,-94.,1.87},{.56,-110.,6.21},78.f,14.67},
+        {TEXT("colonnade"),{14.4,-87.83,2.41},{4,-109.,12.47},74.f,15.87},
+        {TEXT("order"),{-4.61,-96.5,8.65},{-4.22,-110,16.67},70.f,15.3},
+        {TEXT("around"),{37.9,-88,2.14},{26,-109,9},80.f,14.67},
+        {TEXT("return"),{-6.13,-84.,1.79},{0,-5.,4.6},69.f,15.67},
+        {TEXT("sundial"),{-.31,-11.3,2.82},{-.31,-19.16,1.6},67.f,14.67},
+        {TEXT("bronze"),{-.31,-21.7,4.7},{-.31,-19.16,1.89},56.f,14.67},
+        {TEXT("pedestal"),{-.31,-26.5,1.58},{-.31,-19.16,1.17},58.f,14.67},
+        {TEXT("above"),{-6.71,-58,76.},{0,-59,0},82.f,14.67},
+        {TEXT("dusk"),{6.21,-35,1.96},{1,-106.,8.3},67.f,18.58},
+        {TEXT("evening"),{0,-61.5,2.2},{0,-109.,10},79.f,20.74}
+    };
+    const bool South=FParse::Param(FCommandLine::Get(),TEXT("FieldSurvey"));
+    const int32 Wait=South?32:24;
     const int32 Index=Frame/Wait;
-    if(Index>=UE_ARRAY_COUNT(Points))
+    if(Index>=(South?int32(UE_ARRAY_COUNT(Field)):int32(UE_ARRAY_COUNT(Points))))
     {
         UE_LOG(LogTemp,Display,TEXT("Survey46 completed %d views"),Index);
         FPlatformMisc::RequestExit(false);
         return;
     }
     auto Convert=[](FVector V){return FVector(V.Y,V.X,V.Z)*100.;};
-    const auto& V=Points[Index];
+    const auto& V=South?Field[Index]:Points[Index];
     if(Frame%Wait==0)
     {
         CineEye38=Convert(V.Eye);

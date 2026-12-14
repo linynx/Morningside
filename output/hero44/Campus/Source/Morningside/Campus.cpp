@@ -53,6 +53,11 @@ FVector ToWorld(double X, double Y, double Z)
 #include "LowDoor46.inl"
 #include "Quarry46.inl"
 #include "Stringer46.inl"
+#include "Field47.inl"
+#include "Turf47.inl"
+#include "Hedge47.inl"
+#include "Butler47.inl"
+#include "Dial47.inl"
 
 double FFootprint::DistanceSq(const FVector2D& P) const
 {
@@ -454,6 +459,12 @@ bool ACampusGameMode::ImportScene(const FString& File)
     TArray<FVector> PlazaBase46;
     int32 StringerCount46=0;
     FLowDoor46 Door(Site,bPlaza46,Doc["meshes"]);
+    const bool bField47=!FParse::Param(FCommandLine::Get(),TEXT("Classic47"));
+    FFieldLayout47 FieldLayout(Site,bField47,FieldSeats47);
+    FTurf47 Turf(Site,bField47,FieldLayout.Blade);
+    FHedge47 Hedge(Site,bField47,Materials);
+    FButler47 Butler(Site,bField47);
+    FDial47 Dial(Site,bField47,Materials,Doc["meshes"]);
     for (const auto& M : Doc["meshes"].GetArray())
     {
         if (!M.IsObject() || !M.HasMember("vertices") || !M.HasMember("indices") ||
@@ -487,8 +498,12 @@ bool ACampusGameMode::ImportScene(const FString& File)
             Positions.Add(ToWorld(V[J].GetDouble(), V[J+1].GetDouble(), V[J+2].GetDouble()));
         }
 
+        if(Dial.Select(ObjectName,Mat,bSolid,Shader))continue;
+        FieldLayout.Select(ObjectName,Mat,Positions);
+        Turf.Consider(ObjectName,Mat,Positions,M,bSolid);
         Door.Set(ObjectName,Mat,Positions,M,bSolid);
         Quarry.Select(ObjectName,Mat,bSolid,Shader);
+        Butler.Select(ObjectName,Mat,bSolid,Shader);
         const bool Refinish=Quarry.Material!=FQuarry46::Original;
         if(Garden.Prepare(ObjectName,Mat,Positions,M,Shader))continue;
         FIntPoint Tile(MAX_int32, MAX_int32);
@@ -583,6 +598,7 @@ bool ACampusGameMode::ImportScene(const FString& File)
         const bool bDoorGlass36=ObjectName.EndsWith(TEXT("Entry glass"));
         const bool bDoor36=bDoorGlass36 || ObjectName.EndsWith(TEXT("400 West 113th"));
         int PrevLayer36=0;
+        int32 PreviousFinish47=0;
         TArray<uint8> Exposure36,Paint39;
         if(M.HasMember("paint39")&&(!FBase64::Decode(Field(M,"paint39"),Paint39)
           ||Paint39.Num()!=Positions.Num()*3))return false;
@@ -604,6 +620,9 @@ bool ACampusGameMode::ImportScene(const FString& File)
             if(Grade38&&FSurveyRoads::Park38((A.X+B.X+C.X)/3.,(A.Y+B.Y+C.Y)/3.)){++Retired38;continue;}
             const FVector Normal = ((C - A) ^ (B - A)).GetSafeNormal();
             if (Normal.IsNearlyZero()) continue;
+            const int32 Finish47=FieldLayout.Classify((A+B+C)/3.,Normal);
+            if(Hedge.Skip(ObjectName,Mat,(A+B+C)/3.))continue;
+            if(Finish47<0)continue;
             if(Quarry.Material==FQuarry46::Jura && Normal.Z>.94)
             {
                 PlazaBase46.Add(A);
@@ -641,23 +660,31 @@ bool ACampusGameMode::ImportScene(const FString& File)
                     }
                 }
             }
-            if (!Section || Tile != T || PrevLayer36!=Layer36)
+            if (!Section || Tile != T || PrevLayer36!=Layer36 || PreviousFinish47!=Finish47)
             {
                 Tile = T;
                 Key = FString::Printf(TEXT("%d_%d_%d_%s"), T.X, T.Y, int(bSolid), *Mat);
                 if(Refinish)Key=FString::Printf(TEXT("46_%d_"),int(Quarry.Material))+Key;
+                if(Butler.Active)Key=FString::Printf(TEXT("47Butler_%d_"),int(Butler.Mode))+Key;
+                if(Finish47)Key=FString::Printf(TEXT("47_%d_"),Finish47)+Key;
+                PreviousFinish47=Finish47;
                 if(Layer36==1)Key=TEXT("36R_")+Key;
                 if(Layer36==2)Key=TEXT("36H_")+Key;
                 PrevLayer36=Layer36;
                 Section = &Batches.FindOrAdd(Key);
-                BatchMaterials.Add(Key, Shader);
+                auto* Applied=Shader;
+                if(Finish47==1)Applied=FieldLayout.Lawn;
+                if(Finish47==2||Finish47==4)Applied=FieldLayout.Hex;
+                if((Finish47==3||Finish47==5)&&Quarry.Stone)Applied=Quarry.Stone;
+                BatchMaterials.Add(Key, Applied);
             }
             if (Section->ProcVertexBuffer.Num() >= 90000) Flush(Key, *Section);
-            Section->bEnableCollision = bSolid;
+            Section->bEnableCollision = bSolid || Finish47==1 || Finish47==2;
             FProcMeshVertex Vertex;
             const FVector U = (Normal ^ (FMath::Abs(Normal.Z) < .79 ? FVector::UpVector : FVector::ForwardVector)).GetSafeNormal();
             const FVector Down = Normal ^ U;
             if(Refinish)Quarry.Begin(A,B,C,Normal,U);
+            if(Butler.Active)Butler.Begin(A,B,C,Normal,U);
             auto Corner=[](const FVector& P,int Axis)->double{return Axis==1?P.Y:P.X;};
             const int Axis=FMath::Abs(Normal.X)>FMath::Abs(Normal.Y)?1:2;
             const auto L=FMath::Min3(Corner(A,Axis),Corner(B,Axis),Corner(C,Axis));
@@ -704,10 +731,13 @@ bool ACampusGameMode::ImportScene(const FString& File)
                 Vertex.Position = Layer36==1?P-Spindle36:P;
                 Garden.Vertex(Vertex,Index);
                 if(Refinish)Quarry.Paint(Vertex);
+                if(Butler.Active)Butler.Vertex(Vertex);
+                if(Finish47)FieldLayout.Vertex(Finish47,Vertex);
                 Section->SectionLocalBox += Vertex.Position;
                 Section->ProcIndexBuffer.Add(Section->ProcVertexBuffer.Add(Vertex));
             }
-            if ((!bSolid && M.HasMember("back39")) || (bRoofLayer35 && A.Z>2400 && B.Z>2400 && C.Z>2400) ||
+            if ((!bSolid && M.HasMember("back39")) || (Butler.Active && Butler.Mode==FButler47::Overlight) ||
+                (bRoofLayer35 && A.Z>2400 && B.Z>2400 && C.Z>2400) ||
                 (!bSolid && !Style.bGlass && Layer36==0 &&
                     (ObjectName.EndsWith(TEXT("400 West 113th")) || ObjectName.EndsWith(TEXT("Crossing and north transept"))
                     || ObjectName.EndsWith(TEXT("Amsterdam")) || ObjectName.EndsWith(TEXT("Morningside")))))
@@ -727,6 +757,14 @@ bool ACampusGameMode::ImportScene(const FString& File)
         }
     }
     Garden.Finish();
+    FieldLayout.Finish();
+    if(FieldSeats47.Num()==8)
+        for(auto& Place:Places)
+            if(Place.Name==TEXT("South Field"))Place.Feet.Z+=4.2;
+    Dial.Finish();
+    Turf.Finish();
+    Hedge.Finish();
+    Butler.Finish(Glass39,Strength39);
     UE_LOG(LogTemp,Display,TEXT("Plaza46 inward stringer faces=%d"),StringerCount46);
     Door.Finish(Materials);
     Quarry.Inscription(Site,Materials.FindRef(TEXT("Columbia_Bronze")).Shader,PlazaBase46);

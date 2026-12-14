@@ -5,6 +5,11 @@
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "Components/CapsuleComponent.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/SpringArmComponent.h"
+#include "ProceduralMeshComponent.h"
 
 namespace Ride43
 {
@@ -222,6 +227,8 @@ void AVisitor::FitDriver43()
     Candidate->BodyRelative=HeroBody42->GetComponentTransform().GetRelativeTransform(Hero42->GetActorTransform());
     Board43=Candidate;
 }
+
+#include "Seat47.inl"
 
 void AVisitor::SampleDriver43(int32 A,int32 B,float Blend,const FTransform& Car)
 {
