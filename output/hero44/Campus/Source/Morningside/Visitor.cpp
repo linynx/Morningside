@@ -746,8 +746,7 @@ void AVisitor::ReadControls(APlayerController* PC, float Dt)
     Motor->MaxAcceleration = bDrone ? 12500 : 3400;
     if(Hero42 && !bDrone)
     {
-        Motor->MaxWalkSpeed = bRun ? 394.f : 150.f;
-        Motor->MaxAcceleration = bRun ? 1100.f : 835.f;
+        PaceSteps45(bRun);
     }
     const FRotator Heading(0, Look.Yaw, 0);
     AddMovementInput(bDrone ? Look.Vector() : Heading.Vector(), int(Down(EKeys::W)) - int(Down(EKeys::S)));
@@ -813,7 +812,8 @@ void AVisitor::Tick(float Dt)
         }
         if (ShotFrames > 153) FPlatformMisc::RequestExit(false);
     }
-    if(HeroTestTime42>=0.f)Exercise42(Dt);
+    if(TestSteps45)TickSteps45(Dt);
+    else if(HeroTestTime42>=0.f)Exercise42(Dt);
     else if(Profiling39)Profile39(Frame39++,Cast<APlayerController>(GetController()));
     else if(!Album39.IsEmpty())Plate39(Frame39++,Cast<APlayerController>(GetController()));
     else if(Verify39)CheckClock39(Frame39++,Cast<APlayerController>(GetController()));

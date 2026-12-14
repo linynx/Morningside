@@ -435,6 +435,9 @@ bool ACampusGameMode::ImportScene(const FString& File)
     };
     TArray<FVector> Positions;
     TArray<FVector> Normals;
+    PlazaFinish45.Reset();
+    bool HasGranite45=false;
+    int32 Cheeks45[2]={};
     for (const auto& M : Doc["meshes"].GetArray())
     {
         if (!M.IsObject() || !M.HasMember("vertices") || !M.HasMember("indices") ||
@@ -444,6 +447,7 @@ bool ACampusGameMode::ImportScene(const FString& File)
         if (V.Size() % 3 || I.Size() % 3) return false;
         FString Mat = Field(M, "material");
         const FString ObjectName = Field(M, "name");
+        HasGranite45|=ObjectName==TEXT("Low • Granite flights");
         if (Mat==TEXT("BrickBrown") && ObjectName.Contains(TEXT("Butler")) && ObjectName.Contains(TEXT("Level")))
             Mat=TEXT("WalnutWood");
         if (Mat==TEXT("Columbia_LeadGlass") && ObjectName.Contains(TEXT("Rotunda")))
@@ -457,6 +461,9 @@ bool ACampusGameMode::ImportScene(const FString& File)
         }
         const bool bSolid = (M.HasMember("collision") && M["collision"].IsBool() && M["collision"].GetBool())
             || (District.Enabled() && Mat==TEXT("District glazing") && !ObjectName.EndsWith(TEXT("Entry glass")));
+        const bool Plaza45=!bSolid&&ObjectName==TEXT("Ground • Low Plaza") &&
+            (Mat==TEXT("Path")||Mat==TEXT("Pavers"));
+        const bool Terrace45=bSolid&&ObjectName==TEXT("Ground • Terraces")&&Mat==TEXT("CutStone");
         Positions.Reset(V.Size() / 3);
         for (unsigned J = 0; J < V.Size(); J += 3)
         {
@@ -572,6 +579,17 @@ bool ACampusGameMode::ImportScene(const FString& File)
             if(Grade38&&FSurveyRoads::Park38((A.X+B.X+C.X)/3.,(A.Y+B.Y+C.Y)/3.)){++Retired38;continue;}
             const FVector Normal = ((C - A) ^ (B - A)).GetSafeNormal();
             if (Normal.IsNearlyZero()) continue;
+            if(Plaza45 && FMath::Abs(Normal.Z)>.94)
+            {
+                PlazaFinish45.Add(A);
+                PlazaFinish45.Add(B);
+                PlazaFinish45.Add(C);
+            }
+            if(Terrace45 && FMath::Abs(Normal.Y)>.999 &&
+               FMath::Abs(FMath::Abs(A.Y)-2110.)<.1 && FMath::Abs(A.Y-B.Y)<.1 && FMath::Abs(A.Y-C.Y)<.1 &&
+               FMath::Min3(A.X,B.X,C.X)>3999. && FMath::Max3(A.X,B.X,C.X)<5401. &&
+               FMath::Max3(A.Z,B.Z,C.Z)-FMath::Min3(A.Z,B.Z,C.Z)>20.)
+                ++Cheeks45[A.Y>0.?1:0];
             const FIntPoint T(FMath::FloorToInt(A.X / 12500), FMath::FloorToInt(A.Y / 12500));
             int Layer36=0;
             if(bDoor36)
@@ -672,6 +690,45 @@ bool ACampusGameMode::ImportScene(const FString& File)
             ++Triangles;
             if (bSolid) ++SolidTriangles;
         }
+    }
+    // Older stair exports removed both inside faces of the raised terraces.
+    // Rejoin the existing edges from the source mesh, only on missing sides.
+    if(HasGranite45&&Materials.Contains(TEXT("CutStone")))
+    {
+        const auto Surface=Materials.FindRef(TEXT("CutStone"));
+        constexpr double X[]={4000.,4400.,4800.,5050.,5400.};
+        constexpr double Z[]={686.,677.,635.2,635.2,600.};
+        const FString Name45=TEXT("Terrace returns");
+        BatchMaterials.Add(Name45,Surface.Shader);
+        FProcMeshSection Returns;
+        Returns.bEnableCollision=true;
+        for(int Side=0;Side<2;++Side)
+        {
+            if(Cheeks45[Side])continue;
+            const double Sign=Side?1.:-1.;
+            for(int K=0;K<4;++K)
+            {
+                const int FirstVertex=Returns.ProcVertexBuffer.Num();
+                for(int J=0;J<4;++J)
+                {
+                    const int I=K+int(J>1);
+                    FProcMeshVertex V;
+                    V.Position=FVector(X[I],Sign*2110.,Z[I]-(J==0||J==3?404.:0.));
+                    V.Normal=FVector(0.,-Sign,0.);
+                    V.Tangent=FProcMeshTangent(FVector::XAxisVector,false);
+                    V.UV0=FVector2D(V.Position.X,Sign*V.Position.Z)/Surface.Tile;
+                    V.Color=FColor::White;
+                    Returns.SectionLocalBox+=V.Position;
+                    Returns.ProcVertexBuffer.Add(V);
+                }
+                for(int J:{0,1,2,0,2,3})Returns.ProcIndexBuffer.Add(FirstVertex+(Side?J:3-J));
+                Triangles+=2;
+                SolidTriangles+=2;
+            }
+        }
+        UE_LOG(LogTemp,Display,TEXT("Terraces45 source sides=%d,%d restored triangles=%d plaza finish=%d"),
+            Cheeks45[0],Cheeks45[1],Returns.ProcIndexBuffer.Num()/3,PlazaFinish45.Num()/3);
+        Flush(Name45,Returns);
     }
     for (auto& Pair : Batches) Flush(Pair.Key, Pair.Value);
     if(!Glen38())return false;

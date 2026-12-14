@@ -167,6 +167,8 @@
 !/output/hero44/motion.mjs
 !/output/hero44/verify.mjs
 !/output/hero44/smoke.command
+!/output/hero44/steps.command
+!/output/hero44/footcheck.py
 !/output/hero44/Studio/
 /output/hero44/Studio/*
 !/output/hero44/Studio/Studio.uproject

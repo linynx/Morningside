@@ -40,6 +40,7 @@ public:
     FBox2D MapBounds = FBox2D(ForceInit);
     FString Problem;
     FSurveyRoads District;
+    TArray<FVector> PlazaFinish45;
     UPROPERTY() TObjectPtr<USceneComponent> Hub36;
     int32 Pane36=0,Metal36=0,Gap36=0;
     int32 FirstPlace = 0;
@@ -209,6 +210,14 @@ private:
     FVector Hand42 = FVector::ZeroVector, Foot42 = FVector::ZeroVector;
     float PriorDistance42 = 325.f;
     void Boot42();
+    TSharedPtr<struct FStepTest45> TestSteps45;
+    void BeginSteps45();
+    void TickSteps45(float Dt);
+    void TraceShoes45();
+    void PaceSteps45(bool Run);
+    bool SkipStairs45=false;
+    TSharedPtr<struct FStepRig45> StepRig45;
+    void PlaceFeet45(class UCampusGait* Gait,float Dt,bool Allowed);
     TSharedPtr<struct FBoardRig43> Board43;
     void FitDriver43();
     void SampleDriver43(int32 A,int32 B,float Blend,const FTransform& Car);

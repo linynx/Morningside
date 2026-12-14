@@ -47,13 +47,33 @@ const inputHash=data.district.sha256['campus.bin'];
 assert.equal(inputHash,hash(await readFile(file('assets/campus.bin'))));
 const stats={inputHash,flights,trianglesBefore:0,trianglesAfter:0,removed:{},added:{},landmarks:{}};
 const round=x=>Math.round(x*1e5)/1e5;
+// The old stairs and both retaining walls share the same two vertical
+// planes. In the Blender survey frame (east, north, up), the wall normals
+// point toward the stair axis. The obsolete tread ends point away from it.
+const wingArea=[0,0];
+function terraceWings(v,tri){
+  const faces=[];
+  for(let i=0;i<tri.length;i+=3){
+    const a=3*tri[i],b=3*tri[i+1],c=3*tri[i+2];
+    const side=Math.sign(v[a]);
+    if(!side||![a,b,c].every(j=>Math.abs(v[j]-side*21.10)<1e-5&&v[j+1]>=40&&v[j+1]<=54))continue;
+    const normalX=(v[b+1]-v[a+1])*(v[c+2]-v[a+2])-(v[b+2]-v[a+2])*(v[c+1]-v[a+1]);
+    if(side*normalX>=0)continue;
+    wingArea[side>0?1:0]+=Math.abs(normalX)*.5;
+    faces.push([i,tri[i],tri[i+1],tri[i+2]]);
+  }
+  return faces;
+}
 const keep=[];
 for(const mesh of data.meshes){
   const {name,material,collision,vertices:v,indices:tri}=mesh;
   stats.trianglesBefore+=tri.length/3;
   if(name===trees||name==='Ground • Bronze railings'||name===alma||name==='Ground • Terraces'){
     if(name==='Ground • Terraces'){
+      const wings=collision&&material==='CutStone'?terraceWings(v,tri):[];
       cutSteps(v,tri,0,0,v.length/3,tri.length,material==='Pavers'?25:-1,collision);
+      // Restore each original slot in place, even if a newer cut already kept it.
+      for(const [i,a,b,c] of wings){tri[i]=a;tri[i+1]=b;tri[i+2]=c;}
       for(let k=2;k<v.length;k+=3)v[k]=round(v[k]);
     }
     mesh.indices=[];
@@ -69,6 +89,8 @@ for(const mesh of data.meshes){
   }
   if(mesh.indices.length||mesh.anchors?.length)keep.push(mesh);
 }
+// Both wings extend 14 m north and have a constant 4.04 m structural depth.
+for(const area of wingArea)assert(Math.abs(area-14*4.04)<1e-4,'Incomplete Low Steps retaining wall');
 data.meshes=keep;
 const bins=new Map();
 function bin(name,material,rgb,collision=false){

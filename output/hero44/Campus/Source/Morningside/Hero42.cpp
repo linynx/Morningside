@@ -167,6 +167,8 @@ void AVisitor::Boot42()
         ShotPath.Reset();
     }
     bTraceHero42=FParse::Param(Cmd,TEXT("HeroTrace42"));
+    SkipStairs45=FParse::Param(Cmd,TEXT("NoStairs45"));
+    BeginSteps45();
     UE_LOG(LogTemp,Display,TEXT("Hero42 ready=%s yaw=%.1f z=%.2f distance=%.0f body=%s skeleton=%s post=%s face=%s faceAnim=%s facePost=%s garments=%d test=%d"),
         *Hero->GetName(),Yaw,Z,ViewDistance,*Body->GetName(),*GetNameSafe(Body->GetSkeletalMeshAsset()->GetSkeleton()),
         *GetNameSafe(Body->GetPostProcessInstance()),*Face->GetName(),*GetNameSafe(Face->GetAnimInstance()),
@@ -251,6 +253,7 @@ void AVisitor::Pose42(float Dt)
     if(!MotionGraph)return;
     const float Speed=(bDriving||bDrone)?0.f:float(GetVelocity().Size2D());
     MotionGraph->AdvanceGait(Dt,Speed);
+    PlaceFeet45(MotionGraph,Dt,!InCar&&!bDrone&&!bDriving&&Mode37==0);
     const int32 State=Speed<7.f?0:Speed<260.f?1:2;
     HeroLog42-=Dt;
     if(State==HeroState42&&(HeroLog42>0.f||(!bTraceHero42&&HeroTestTime42<0.f)))return;

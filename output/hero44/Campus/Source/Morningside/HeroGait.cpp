@@ -4,6 +4,7 @@
 #include "Animation/AnimationPoseData.h"
 #include "Animation/AnimSequence.h"
 #include "AnimationRuntime.h"
+#include "SoleContact45.inl"
 
 namespace
 {
@@ -40,6 +41,9 @@ struct FCampusGaitProxy final : FAnimInstanceProxy
     explicit FCampusGaitProxy(UAnimInstance* Owner) : FAnimInstanceProxy(Owner) {}
     UAnimSequence* Clips[3]={};
     float Times[3]={},Weights[3]={};
+    FFloorPose45 Ground45;
+    TArray<FJointTarget45> Legs45;
+    float StairWeight45=0.f;
     float Weight43=0.f;
     TArray<FBoardRotation43> Local43;
     virtual void PreUpdate(UAnimInstance* Instance,float Dt) override
@@ -51,6 +55,9 @@ struct FCampusGaitProxy final : FAnimInstanceProxy
         Weights[0]=1.f-G->Moving;
         Weights[1]=G->Moving*(1.f-G->Running);
         Weights[2]=G->Moving*G->Running;
+        Ground45=G->Floor45;
+        StairWeight45=G->StairWeight45;
+        if(StairWeight45>0.f)Legs45=G->Legs45;
         Weight43=G->BoardWeight43;
         if(Weight43>0.f)Local43=G->BoardPose43;
     }
@@ -77,6 +84,20 @@ struct FCampusGaitProxy final : FAnimInstanceProxy
         // and all other authored local-space body motion.
         if(Output.Pose.GetNumBones())
             Output.Pose[FCompactPoseBoneIndex(0)].SetTranslation(FVector::ZeroVector);
+        if(StairWeight45>0.f && Weight43==0.f)
+        {
+            const auto& Bones=Output.Pose.GetBoneContainer();
+            for(const auto& Target:Legs45)
+            {
+                const auto I=Bones.MakeCompactPoseIndex(FMeshPoseBoneIndex(Target.MeshIndex));
+                if(I.GetInt()==INDEX_NONE)continue;
+                FTransform& Node=Output.Pose[I];
+                FTransform Solved;
+                Solved.Blend(Node,Target.Local,StairWeight45);
+                Node=Solved;
+            }
+        }
+        if(Ground45.Feet && Weight43==0.f) SoleContact45::Apply(Output,Ground45);
         // This buffer is independent of the game thread and the current LOD.
         // Blend out the idle hip translation so that the solved wrist can
         // stay on the wheel. Each target uses this mesh's own bind lengths.
@@ -119,4 +140,19 @@ void UCampusGait::AdvanceGait(float Dt,float Speed)
     else FootPhase=0.;
     WalkTime=AtStep42(Walk,FootPhase,WalkSteps);
     JogTime=AtStep42(Jog,FootPhase,JogSteps);
+}
+
+void UCampusGait::SyncTreads45(double Phase,double Dt)
+{
+    // Keep the arm swing locked to heel strikes. Blend across the clip seam
+    // using the nearest same-side marker so the arms do not rewind a cycle.
+    if(!Walk||!Jog||Moving<.01f)return;
+    const double Delta=FMath::Fmod(Phase-FootPhase,2.);
+    const double Offset=Delta>1.?Delta-2.:(Delta< -1.?Delta+2.:Delta);
+    // Phase matching must not skip over the push-off in a single frame.
+    const double Limit=Dt*(.36+1.15*StairWeight45*StairWeight45);
+    FootPhase+=FMath::Clamp(Offset*StairWeight45,-Limit,Limit);
+    if(FootPhase<0.)FootPhase+=8.;
+    WalkTime=AtStep42(Walk,FootPhase,StepCount42(Walk));
+    JogTime=AtStep42(Jog,FootPhase,StepCount42(Jog));
 }
