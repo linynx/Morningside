@@ -1,0 +1,127 @@
+{
+  "version": 1,
+  "groups": {
+    "district": {
+      "paths": [
+        "output/ue-cathedral36/scene.json",
+        "output/ue-cathedral36/district.dat",
+        "output/ue-cathedral36/district.dat.deck",
+        "output/ue-cathedral36/district.dat.cast"
+      ],
+      "count": 4,
+      "bytes": 491131756,
+      "sha256": "e1d5261b5b9f8967b54475ad49aecb3f9cd57ae6c245a2bd906a8616e72b6a2a"
+    },
+    "traffic": {
+      "paths": [
+        "output/ue-drive37/driver.dat",
+        "output/ue-drive37/maps.dat",
+        "output/ue-drive37/fleet.dat"
+      ],
+      "count": 3,
+      "bytes": 197804604,
+      "sha256": "a7dd9675e753f082db20fa7e19a8281d1be1bb9789acb36bed2607558fc084da"
+    },
+    "park": {
+      "paths": [
+        "output/ue-park38/forest.dat",
+        "output/ue-park38/steps.dat"
+      ],
+      "count": 2,
+      "bytes": 156661312,
+      "sha256": "25d3e98104c3651c5ca2f7bff3bbffcef087c2108dea8f415d328635f8f4a397"
+    },
+    "lighting": {
+      "paths": [
+        "output/ue-dusk39/close/sync.json"
+      ],
+      "count": 1,
+      "bytes": 67941434,
+      "sha256": "8e8d3900cd8b3826575016ec2b6cd903f0acb48ad7ffeb62ba48df9cc7bd7b7d"
+    },
+    "audio": {
+      "paths": [
+        "data/audio/quad.wav"
+      ],
+      "count": 1,
+      "bytes": 5184044,
+      "sha256": "2c916481e6f72fb2330b6285dc90c8b9d84de8028b4b8aa991a39c9abc468f1b"
+    },
+    "District": {
+      "paths": [
+        "output/hero44/Campus/Content/District"
+      ],
+      "count": 3,
+      "bytes": 57114,
+      "sha256": "91c7c1f08965ed73248911d26471abe45476632d8f995ad85b71f7b3974ad66d"
+    },
+    "Dusk39": {
+      "paths": [
+        "output/hero44/Campus/Content/Dusk39"
+      ],
+      "count": 5,
+      "bytes": 80381,
+      "sha256": "c508e719bbc2c0d5a591ada37c3c069a0e0d4d7667fc0d9e3d12379044de8caf"
+    },
+    "Glen38": {
+      "paths": [
+        "output/hero44/Campus/Content/Glen38"
+      ],
+      "count": 6,
+      "bytes": 103329,
+      "sha256": "f5867f2c319f151d8101bc040a7700462467178e1656e2b1fe9d605e83c4d744"
+    },
+    "Golden": {
+      "paths": [
+        "output/hero44/Campus/Content/Golden"
+      ],
+      "count": 34,
+      "bytes": 56119593,
+      "sha256": "1f63ac906ad3542e9a7fb75134ed614ce33b71f3be9a96b7aa9fe67d294979c0"
+    },
+    "MetaHumans": {
+      "paths": [
+        "output/hero44/Campus/Content/MetaHumans"
+      ],
+      "count": 291,
+      "bytes": 462143205,
+      "sha256": "ec6766f0404acca66d2f23ff972aab1c92dfd0bbdb219f7028f84f96b65f78a9"
+    },
+    "Movement": {
+      "paths": [
+        "output/hero44/Campus/Content/Movement"
+      ],
+      "count": 7,
+      "bytes": 5742397,
+      "sha256": "1a388283c461cd5a66a2d9f360994c9e6184bfaaf1844d82a73e0b2052e8d48f"
+    },
+    "editable": {
+      "paths": [
+        "output/hero44/Studio/Content/Hero/MC_Lin.uasset"
+      ],
+      "count": 1,
+      "bytes": 116891482,
+      "sha256": "4b5c33c4bc2bf17e07c7caf23e338e1fb7942bb17ce7f83ab1393a3f0ee5bad5"
+    },
+    "presets": {
+      "paths": [
+        "output/hero44/Aoi.json",
+        "output/hero44/Bo.json",
+        "output/hero44/Aera.json",
+        "output/hero44/Mateo.json"
+      ],
+      "count": 4,
+      "bytes": 177971,
+      "sha256": "b99d434f4cdd09d9279ff382f0cad5399c1a918e17e78efecd12e7a8f3c7e5a7"
+    },
+    "assembly": {
+      "paths": [
+        "output/hero44/Studio/Content/MetaHumans",
+        "output/hero44/Studio/Content/Movement"
+      ],
+      "count": 294,
+      "bytes": 462251459,
+      "sha256": "88bdac466041e03c6cf65ed645abdad0d6e2c113ad94e454661d6ae3612b4a54"
+    }
+  }
+}

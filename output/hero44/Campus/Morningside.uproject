@@ -1,0 +1,22 @@
+{
+    "FileVersion": 3,
+    "EngineAssociation": "5.8",
+    "Category": "Games",
+    "Description": "Morningside | Columbia University campus walk",
+    "Modules": [{"Name": "Morningside", "Type": "Runtime", "LoadingPhase": "Default"}],
+    "Plugins": [
+        {"Name":"ProceduralMeshComponent","Enabled":true},
+        {"Name":"PythonScriptPlugin","Enabled":true,"TargetAllowList":["Editor"]},
+        {"Name":"AndroidFileServer","Enabled":false},
+        {"Name":"MetaHumanCharacter","Enabled":true},
+        {"Name":"MetaHuman","Enabled":true,"TargetAllowList":["Editor"]},
+        {"Name":"MetaHumanSDK","Enabled":true},
+        {"Name":"RigLogic","Enabled":true},
+        {"Name":"HairStrands","Enabled":true},
+        {"Name":"ChaosClothAsset","Enabled":true},
+        {"Name":"ChaosOutfitAsset","Enabled":true},
+        {"Name":"ControlRig","Enabled":true},
+        {"Name":"LiveLink","Enabled":true},
+        {"Name":"IKRig","Enabled":true}
+    ]
+}
