@@ -79,21 +79,110 @@ struct FMix37
     double Previous=-1.,Motor=0.,Load=0.,RPM=0.,Foot=0.,Swing=0.,EngineClock=0.;
     float Hiss=0,Body=0;double Wave=0.,Slow=0.;
     FVector Tube=FVector::ZeroVector;
-    double Axle=0.,Rail=0.,Resonance=0.;
-    double Subway(const FVector& Target)
+    double Rail=0.,Resonance=0.,Traction49=0.,Travel49=0.;
+    double Speed49=0.,Cab49=0.,Drive49=0.,DoorAge49=0.;
+    int32 Door49=0;
+    bool Coast49=false;
+    float RailDelay49[1536]={},RailSide49=0.f;
+    int32 Echo49=0;
+
+    // Consume exactly one command per edge, including a reversal while
+    // someone is standing in the opening. All tones are synthesized here.
+    void RailEvents49(const FVector& Target,const FVector& State)
     {
-        if(Target.X==0.&&Tube.X<.0001)return 0.;
+        const double Reach=FMath::Clamp(FMath::Max(State.X,Target.X),0.,1.);
+        const double Near=Reach*(.74+.26*State.X);
+        const int32 Cue=Reach>.05?(State.Y>0.?1:State.Y<0.?-1:0):0;
+        if(Cue!=Door49)
+        {
+            if(Cue<0)
+            {
+                // An original two-note cue, with independently decaying
+                // upper partials and one quieter early reflection.
+                for(int J=0;J<2;++J)
+                {
+                    const double F=J?613.:842.,Start=J?.282:0.;
+                    Tap(Start,F,F-.8,.82,Near*.064);
+                    Tap(Start,F*2.013,F*2.,.34,Near*.023);
+                    Tap(Start+.027,F*.999,F-2.,.62,Near*.014);
+                }
+            }
+            if(Cue)
+            {
+                Tap(0.,Cue>0?344.:267.,143.,.14,Near*.046,true);
+                Tap(.018,1705.,892.,.41,Near*.053,true);
+            }
+            else if(DoorAge49>.12&&Near>.01)
+            {
+                const double Stop=Near*(Door49<0?1.:.56);
+                Tap(0.,295.,118.,.125,Stop*.087,true);
+                Tap(.019,113.,64.,.285,Stop*.072);
+                Tap(.059,882.,411.,.107,Stop*.047,true);
+            }
+            Door49=Cue;
+            DoorAge49=0.;
+        }
+        // Arm only while a nearby train is slowing. A stationary car or
+        // an arbitrary change of camera must not repeatedly play a stop.
+        if(Reach<.05||State.Z>.41)Coast49=false;
+        else if(State.Z>.05&&State.Z<Speed49&&
+                (State.X>.5||Target.Z>.04||Target.Y>.035))Coast49=true;
+        if(Coast49&&State.Z<.005)
+        {
+            Coast49=false;
+            Tap(0.,88.,39.,.38,Near*.059);
+            Tap(.044,163.,71.,.28,Near*.069,true);
+            Tap(.147,1381.,629.,.81,Near*.048,true);
+        }
+    }
+    double Subway(const FVector& Target,const FVector& State)
+    {
+        if(Target.X==0.&&State.X==0.&&Tube.X<.0001&&Cab49<.0001)
+        {
+            RailSide49=0.f;
+            if(Echo49){FMemory::Memzero(RailDelay49,sizeof(RailDelay49));Echo49=0;}
+            return 0.;
+        }
         Tube+=(Target-Tube)*.00019;
+        Cab49+=(State.X-Cab49)*.00015;
+        Speed49+=(FMath::Clamp(State.Z,0.,1.)-Speed49)*.00044;
         const double Step=UE_DOUBLE_TWO_PI/48000.;
-        const double Motion=FMath::Min(1.,Tube.Y);
-        Axle=FMath::Fmod(Axle+Step*(.48+Motion*3.1),UE_DOUBLE_TWO_PI);
-        Rail=FMath::Fmod(Rail+Step*(49.+Motion*44.),UE_DOUBLE_TWO_PI);
-        Resonance=FMath::Fmod(Resonance+Step*(737.+Tube.Z*102.+1.9*FMath::Sin(Axle)),UE_DOUBLE_TWO_PI);
-        const double Joint=.48+.52*FMath::Pow(FMath::Max(0.,FMath::Cos(Axle*2.)),10.);
+        const double Roll=Tube.Y*(1.-.85*Cab49)+Cab49*Speed49;
+        // Pass a rail joint in the same order as the two truck pairs in
+        // Train48.inl. No fixed drum loop runs under a stopped train.
+        const double Last=Travel49;
+        Travel49+=Speed49*(15.7/48000.);
+        if(Roll>.03)
+            for(double Mark:{1.82,10.56,12.38,15.6})
+                if(Last<Mark&&Travel49>=Mark)
+                {
+                    Tap(0.,159.,62.,.132,.064*Roll,true);
+                    Tap(.012,89.,42.,.19,.034*Roll);
+                }
+        if(Travel49>=15.6)Travel49-=15.6;
+        Rail=FMath::Fmod(Rail+Step*(39.+Speed49*51.),UE_DOUBLE_TWO_PI);
+        Resonance=FMath::Fmod(Resonance+Step*(697.+Tube.Z*132.+6.*FMath::Sin(3.*Travel49)),UE_DOUBLE_TWO_PI);
+        Traction49=FMath::Fmod(Traction49+Step*(82.+Speed49*213.),UE_DOUBLE_TWO_PI);
         const double Hum=.003*FMath::Sin(EngineClock*120.*UE_DOUBLE_PI)+.027*Body+.0017*Hiss;
-        const double Wheels=Joint*(.33*Body+.048*Hiss)+.022*FMath::Sin(Rail)+.014*FMath::Sin(2.*Rail+.2);
-        const double BrakeAir=.038*Hiss+.013*FMath::Sin(Resonance)+.004*FMath::Sin(1.993*Resonance);
-        return Tube.X*Hum+Tube.Y*Wheels+Tube.Z*BrakeAir;
+        const double Fans=.0036*FMath::Sin(EngineClock*240.*UE_DOUBLE_PI)+.062*Body+.006*Hiss;
+        const double Wheels=(.193+.082*Cab49)*Body+(.041-.024*Cab49)*Hiss+
+            .021*FMath::Sin(Rail)+.011*FMath::Sin(2.*Rail+.2)+.009*FMath::Sin(Traction49);
+        const double BrakeAir=.038*Hiss+.013*FMath::Sin(Resonance)+.004*FMath::Sin(2.*Resonance+.42);
+        // Derive motor speed from the derivative of a 1.45 s smoothstep.
+        const double T=Door49?FMath::Min(1.,DoorAge49/1.45):0.;
+        const double Slide=4.*T*(1.-T);
+        DoorAge49+=1./48000.;
+        Drive49=FMath::Fmod(Drive49+Step*(94.+Slide*116.),UE_DOUBLE_TWO_PI);
+        const double Panels=Slide*FMath::Max(Cab49,Tube.X)*
+            (.082*Hiss+.12*Body+.017*FMath::Sin(Drive49)+.005*FMath::Sin(3.*Drive49));
+        const double Direct=(1.-Cab49)*Tube.X*Hum+Cab49*Fans+Roll*Wheels+
+            (1.-.54*Cab49)*Tube.Z*BrakeAir+Panels;
+        // Two short non-feedback reflections give a confined stereo image.
+        const double A=RailDelay49[(Echo49+1536-571)%1536],B=RailDelay49[(Echo49+1536-1249)%1536];
+        RailDelay49[Echo49]=float(Direct);
+        Echo49=(Echo49+1)%1536;
+        RailSide49=float((A-B)*(.17-.08*Cab49));
+        return Direct+.095*(A+B);
     }
     uint32 Random=1107;
     void Tap(double Delay,double A,double B,double Duration,double Gain,bool Noise=false)
@@ -186,7 +275,10 @@ void AVisitor::Sound37(bool Capture)
     const double RiverDistance=FVector::Dist(GetActorLocation(),FVector(-20113.,42773.,-3030.));
     const double Flow=.13/(1.+FMath::Square(RiverDistance/2850.));
     const FVector RailAudio=Game?Game->RailMix48:FVector::ZeroVector;
-    const double Environment=(Moving?(bFirstPerson?.24:.46):(bDrone?.32:.63))*(1.-.94*RailAudio.X);
+    const FVector Ride=Game?Game->RailSound49:FVector::ZeroVector;
+    if(Frames>0)Bus.RailEvents49(RailAudio,Ride);
+    const double Environment=(Moving?(bFirstPerson?.24:.46):(bDrone?.32:.63))*
+        (1.-.94*FMath::Max(Ride.X,RailAudio.X))*(1.-.78*Ride.X);
     TArray<int16> PCM;PCM.SetNumUninitialized(2*Frames);
     for(int32 I=0;I<Frames;++I)
     {
@@ -194,9 +286,13 @@ void AVisitor::Sound37(bool Capture)
         AtmosphereGain+=float((Environment-AtmosphereGain)*.000085);
         const float Sound=Bus.Sample(Moving&&Mode37!=5?1.f:0.f,FMath::Abs(DriveSpeed)*.01f,Brake37);
         Bus.Wave+=(Bus.Hiss-Bus.Wave)*.31;Bus.Slow+=(Bus.Wave-Bus.Slow)*.026;
-        const double Fall=Flow*(Bus.Wave*.89+Bus.Slow*.94+Bus.Hiss*.104)*(1.+.092*FMath::Sin(Bus.EngineClock*3.77))
-            +Bus.Subway(RailAudio);
-        for(int32 C=0;C<2;++C)PCM[2*I+C]=int16(FMath::Clamp(Ambient[C]*AtmosphereGain+(Sound+Fall*(C?.86:1.))*32767.f*(C?.94f:1.f),-32766.f,32766.f));
+        const double Fall=Flow*(Bus.Wave*.89+Bus.Slow*.94+Bus.Hiss*.104)*(1.+.092*FMath::Sin(Bus.EngineClock*3.77));
+        const double Train=Bus.Subway(RailAudio,Ride);
+        for(int32 C=0;C<2;++C)
+        {
+            const double Mix=Sound+Fall*(C?.86:1.)+Train+(C?Bus.RailSide49:-Bus.RailSide49);
+            PCM[2*I+C]=int16(FMath::Clamp(Ambient[C]*AtmosphereGain+Mix*32767.f*(C?.94f:1.f),-32766.f,32766.f));
+        }
         AudioCursor=(AudioCursor+4)%AtmospherePCM.Num();
     }
     if(Capture)Bus.Film.Append(PCM);

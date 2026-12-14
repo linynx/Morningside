@@ -155,8 +155,8 @@ inline void BuildPortal(FBuilder& B,const FPortal& P)
             }
         const FVector Across=Ahead*S;
         const FVector Side=At(Mid,Y+S*2.45,110.);
-        B.Text(P.ExitOnly?TEXT("Exit Only"):TEXT("116 Street Station"),Side+Up*5.,Across,Up,8.4,White,Pitch-22.);
-        B.Text(TEXT("Columbia University"),Side-Up*6.,Across,Up,7.4,White,Pitch-22.);
+        B.Text(P.Cathedral?TEXT("Cathedral Parkway"):P.ExitOnly?TEXT("Exit Only"):TEXT("116 Street Station"),Side+Up*5.,Across,Up,8.4,White,Pitch-22.);
+        B.Text(P.Cathedral?TEXT("110 Street"):TEXT("Columbia University"),Side-Up*6.,Across,Up,7.4,White,Pitch-22.);
         // Stainless return at the post meets the sloping rail at +18 cm.
         const double Hand=S*(Half-7.);
         const FColor HandSteel(158,161,156);
@@ -209,8 +209,9 @@ inline void BuildPortal(FBuilder& B,const FPortal& P)
         Box(Run+5.+Face*4.75,0,123.6,.35,Panel-2.,.59,White);
         if(!P.ExitOnly)
         {
-            B.Text(TEXT("116 Street Station"),Mark(-4.8,113.,5.1),Lateral,Up,12.8,White,Panel-13.,6);
-            B.Text(TEXT("Columbia University"),Mark(0,96.,5.1),Lateral,Up,12.8,White,Panel-3.,6);
+            B.Text(P.Cathedral?TEXT("Cathedral Parkway"):TEXT("116 Street Station"),Mark(-4.8,113.,5.1),Lateral,Up,12.8,White,Panel-13.,6);
+            B.Text(P.Cathedral?TEXT("110 Street Station"):TEXT("Columbia University"),Mark(0,96.,5.1),Lateral,Up,12.8,White,Panel-3.,6);
+            if(P.Cathedral)B.Text(Columbia?TEXT("Uptown & The Bronx"):TEXT("Downtown"),Mark(18.,72.,5.8),Lateral,Up,7.8,White,Panel-51.,6);
             const double Bullet=-Panel*.5+15.1;
             B.Rod(Mark(Bullet,72.,4.4),Mark(Bullet,72.,5.25),13.8,Signal,false,2,40);
             B.Text(TEXT("1"),Mark(Bullet-.25,72.,5.68),Lateral,Up,15.7,White,15.,6);

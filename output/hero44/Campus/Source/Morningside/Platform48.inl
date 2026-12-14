@@ -4,7 +4,7 @@
 // not measured plans. The stair landings and wall break match the level above.
 namespace Lower116
 {
-constexpr double South=-7800., North=8000., Extension=-2668.;
+constexpr double South=Line49::Columbia-Line49::Half, North=Line49::Columbia+Line49::Half, Extension=North-10668.;
 constexpr double RiseSouth=1400., RiseNorth=4200., MouthA=-5330., MouthB=-5070.;
 constexpr double Lip=506., Rear=1025., Post=585., Span=457.2;
 constexpr double High=381., Low=253., Beam=152.4;
@@ -154,14 +154,14 @@ inline void Walls(FBuilder& B,double Side)
             Tile.Face(0,336.,.65,32.,3.1,Fern);
         }
     };
+    Section(South,Extension,Low,false);
     if(Side>0)
     {
-        Section(South,MouthA,Low,false);
-        Section(MouthB,Extension,Low,false);
-        B.Box(FVector((MouthA+MouthB)*.5,Rear+9,Low-5),FVector(MouthB-MouthA,18,10),White,true,7);
+        Section(Extension,MouthA,410.,true);
+        Section(MouthB,North,410.,true);
+        B.Box(FVector((MouthA+MouthB)*.5,Rear+9,(410.+Low-10.)*.5),FVector(MouthB-MouthA,18,420.-Low),White,true,7);
     }
-    else Section(South,Extension,Low,false);
-    Section(Extension,North,410.,true);
+    else Section(Extension,North,410.,true);
     const double First=(North+Extension-23.*Span)*.5;
     for(int I=0;I<=23;++I)
     {
@@ -177,7 +177,7 @@ inline void Walls(FBuilder& B,double Side)
             P.Face(D*52.8,300.,7.62,23.,1.7,Blue);
         }
         P.Plaque((I%2)!=0);
-        if(I%2==0 && I<23)FPanel{B,Side,N+.5*Span}.Tablet();
+        if(I%2==0 && I<23 && !(Side>0&&I==0))FPanel{B,Side,N+.5*Span}.Tablet();
     }
 }
 
@@ -194,8 +194,7 @@ inline void Deck(FBuilder& B,double Side)
     B.Box(FVector(M,Side*(Rear+Lip+24)*.5,-75),FVector(L,Width-24.,133.9),Tar,false,5);
     B.Box(FVector(M,Side*(Lip+6),-6.7),FVector(L,12.,11.),FColor(78,68,54),false,1);
     B.Box(FVector(M,Side*(Lip+1),-1.),FVector(L,2.,1.95),Zinc,false,1);
-    // The collision wall is kept inside the first 16 cm of the warning strip.
-    B.Block(FVector(M,Side*(Lip+8),194.),FVector(L,16.,392.));
+    // Opening-specific edge collision is built alongside the doors.
     Floor(M,Lip+Edge*.5,.34,L,Edge,FColor(240,182,45),8);
     constexpr double Step=(Width-Edge)/15.;
     for(int Row=0;Row<=14;++Row)
@@ -226,30 +225,7 @@ inline void Deck(FBuilder& B,double Side)
 // either end for rolling stock, including when most cars are still in tunnel.
 inline void Trackway(FBuilder& B)
 {
-    constexpr double End=25000., L=End*2., Rail=-110., Mid=(North+South)*.5;
-    B.Box(FVector(0,0,-158.),FVector(L,Lip*2,33.),FColor(46,44,43),false,5);
-    for(double S:{-1.,1.})
-    {
-        const double A=S>0?North:South,M=(A+S*End)*.5,W=End-FMath::Abs(A);
-        B.Box(FVector(M,0,304),FVector(W,Lip*2.,24),Tar,false,5);
-        for(double D:{-1.,1.})
-            B.Box(FVector(M,D*(Lip+10),76.),FVector(W,20.,438.),Tar,false,5);
-        B.Box(FVector(S*End,0,76.),FVector(12.,Lip*2+40.,438.),FColor(4,5,6),true);
-    }
-    for(double Y:{-365.,0.,365.})
-    {
-        B.Box(FVector(0,Y,-141.),FVector(L,28,5),Carbon,false,1);
-        for(double D:{-1.,1.})
-        {
-            const double R=Y+D*75.15;
-            B.Box(FVector(0,R,Rail-15.),FVector(L,14,3.),Iron,false,1);
-            B.Box(FVector(0,R,Rail-8.),FVector(L,2.8,12.),FColor(83,64,52),false,1);
-            B.Box(FVector(0,R,Rail-2.),FVector(L,6.8,4.),FColor(149,150,144),false,1);
-        }
-        for(int I=-151;I<=151;++I)
-            B.Box(FVector(Mid+I*60.96,Y,Rail-24.),FVector(20.5,245.,15.),
-                  I%3?FColor(62,55,48):FColor(74,65,55),false,5);
-    }
+    constexpr double Mid=Line49::Columbia;
     const double A=South-1100.,D=North+1100.,U=D-A;
     for(double S:{-1.,1.})
     {
@@ -343,10 +319,13 @@ inline void Ceiling(FBuilder& B)
 
 inline void Columns(FBuilder& B,double Side)
 {
-    const double E=Post*Side;
     const FVector Up(0,0,1);
     auto Upright=[&](double N,bool Old)
     {
+        double E=Post*Side;
+        // Maintain a navigable lane by the doors, preserving column-bay spacing.
+        for(int I=0;I<10;++I)for(int K=-1;K<=1;++K)
+            if(FMath::Abs(N-Line49::Columbia-Line49::BodyX(I)-512.*K)<59.)E=Side*624.;
         const double Top=Old?280.:Low;
         if(Old)
         {
@@ -425,7 +404,7 @@ inline void Signs(FBuilder& B,double Side)
     const FVector Up(0,0,1);
     const bool Uptown=Side>0.;
     // Two-sided black enamel wayfinding over the platform edge.
-    for(double N:{-6210.,-1040.,790.,5020.,6850.})
+    for(double N:{-9840.,-7210.,-3560.,-1040.,790.,4590.})
     {
         const bool Short=N<Extension;
         const double Z=Short?221.:248.,E=Side*531.;
@@ -479,7 +458,7 @@ inline void Fixtures(FBuilder& B,double Side)
 {
     const FColor Cherry(126,74,39),Walnut(94,55,36),Bark(70,50,38);
     const FVector Up(0,0,1);
-    for(double N:{-6610.,-3570.,-1410.,405.,5440.,7100.})
+    for(double N:{-9760.,-7950.,-6610.,-3570.,-1410.,405.,4510.})
     {
         // Long timber benches and cast dividers, with a compact collision hull.
         const double E=Side*(Rear-37.);

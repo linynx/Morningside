@@ -5,6 +5,8 @@
 #include "Components/StaticMeshComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
+#include "Components/BoxComponent.h"
+#include "Line49.h"
 #include "Engine/PostProcessVolume.h"
 #include "Engine/StaticMeshActor.h"
 #include "Engine/TextureCube.h"
@@ -62,7 +64,13 @@ FVector ToWorld(double X, double Y, double Z)
 
 void ACampusGameMode::UpdateRail48(double Dt,const FVector& Feet,bool OnFoot)
 {
-    if(Rail48)RailMix48=Rail48->Advance(Dt,Feet-Station48::Origin,OnFoot);
+    if(Rail48)
+    {
+        RailMix48=Rail48->Advance(Dt,Feet-Station48::Origin,OnFoot,Wait49);
+        RailSound49=Rail48->Noise;
+        Rider49=Rail48->Rider;
+    }
+    Wait49=false;
 }
 
 double FFootprint::DistanceSq(const FVector2D& P) const
@@ -137,6 +145,7 @@ void ACampusGameMode::InitGame(const FString& MapName, const FString& Options, F
     Init39();
     FParse::Value(FCommandLine::Get(), TEXT("CampusSpawn="), FirstPlace);
     if(Metro48!=INDEX_NONE&&FParse::Param(FCommandLine::Get(),TEXT("Subway48")))FirstPlace=Metro48;
+    if(Metro49!=INDEX_NONE&&FParse::Param(FCommandLine::Get(),TEXT("Cathedral49")))FirstPlace=Metro49;
     if (!Places.IsValidIndex(FirstPlace)) FirstPlace = 0;
     const FDestination& S = Places[FirstPlace];
     Start = GetWorld()->SpawnActor<APlayerStart>(S.Feet + FVector(0, 0, 92), FRotator(0, S.Yaw, 0));
@@ -841,6 +850,16 @@ bool ACampusGameMode::ImportScene(const FString& File)
         D.Feet=Station48::Origin+Station48::Gates[0].Lip+FVector(-620.,45.,0.);
         D.Feet.Z=District.Height(D.Feet.X,D.Feet.Y);
         D.Yaw=-4.;
+        Metro49=Places.Num();
+        FDestination& Direct=Places.AddDefaulted_GetRef();
+        Direct.Name=TEXT("Cathedral Parkway - 110 St   /   1");
+        Direct.Feet=Station48::Origin+Station48::Gates[6].Lip+FVector(355.,42.,0.);
+        Direct.Feet.Z=District.Height(Direct.Feet.X,Direct.Feet.Y);Direct.Yaw=-173.;
+        if(FParse::Param(FCommandLine::Get(),TEXT("SouthEast49")))
+        {
+            Direct.Feet=Station48::Origin+Station48::Gates[7].Lip+FVector(-355.,42.,0.);
+            Direct.Feet.Z=District.Height(Direct.Feet.X,Direct.Feet.Y);Direct.Yaw=-7.;
+        }
     }
     if(!Glen38())return false;
     if (District.Enabled() && (!Doc.HasMember("district") ||

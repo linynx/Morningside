@@ -195,6 +195,12 @@ void AVisitor::BeginPlay()
     Target39=Game->Hour39;
     if(!Album39.IsEmpty()){bFirstPerson=true;Run39=false;Visit38(16);}
     Boot42();
+    if(FParse::Value(FCommandLine::Get(),TEXT("Ride49="),RidePath49)&&!RidePath49.IsEmpty())
+    {
+        IFileManager::Get().MakeDirectory(*RidePath49,true);
+        Run39=false;
+        bShowHud=FParse::Param(FCommandLine::Get(),TEXT("RideHUD"));
+    }
     if(FParse::Value(FCommandLine::Get(),TEXT("Survey48="),Survey48)&&!Survey48.IsEmpty())
     {
         IFileManager::Get().MakeDirectory(*Survey48,true);
@@ -446,7 +452,8 @@ void AVisitor::Pace36(float Dt)
         return;
     }
     const FVector Here=GetActorLocation();
-    const double Dist=FVector::Dist2D(Here,LastPace36);
+    // A moving rail floor changes world position even when standing still.
+    const double Dist=Game&&Game->Rider49.Inside?GetVelocity().Size2D()*Dt:FVector::Dist2D(Here,LastPace36);
     const bool Feet=GetCharacterMovement()->IsMovingOnGround();
     if(!bPaceValid36 || Dist>76. || FMath::Abs(Here.Z-LastPace36.Z)>54. || !Feet)
     {
@@ -625,6 +632,12 @@ void AVisitor::ReadControls(APlayerController* PC, float Dt)
     if (Press(EKeys::H)) bShowHud = !bShowHud;
     if (Press(EKeys::R)) { TravelTo(0); return; }
     if(Press(EKeys::L)&&!bDrone&&Game->Metro48!=INDEX_NONE){TravelTo(Game->Metro48);return;}
+    if(Press(EKeys::Backslash)&&!bDrone&&Game->Metro49!=INDEX_NONE){TravelTo(Game->Metro49);return;}
+    if(!bShowMap&&!bDrone&&Game->Rider49.Active&&(Press(EKeys::E)||Press(EKeys::Q)))
+    {
+        if(Press(EKeys::E)&&Game->Rider49.CanWait)Game->Wait49=true;
+        return;
+    }
     if(SitControls47(PC,Dt))return;
     if(Trail38!=INDEX_NONE && (Down(EKeys::W)||Down(EKeys::A)||Down(EKeys::S)||Down(EKeys::D)||
         (Press(EKeys::T)||Press(EKeys::M)||Press(EKeys::B)||Press(EKeys::F)||Press(EKeys::G)||
@@ -829,7 +842,8 @@ void AVisitor::Tick(float Dt)
         }
         if (ShotFrames > 153) FPlatformMisc::RequestExit(false);
     }
-    if(!Survey48.IsEmpty())Observe48(Dt,Frame39++);
+    if(!RidePath49.IsEmpty())Prove49(Dt,Frame39++);
+    else if(!Survey48.IsEmpty())Observe48(Dt,Frame39++);
     else if(!BenchPath47.IsEmpty())CheckSeat47(Dt,Frame39++);
     else if(!CheckPath46.IsEmpty())CheckDoors46(Dt,Frame39++);
     else if(!Survey46.IsEmpty())Observe46(Frame39++);
@@ -1667,6 +1681,9 @@ void AVisitor::Step37(float Dt)
 void AVisitor::CalcCamera(float Dt,FMinimalViewInfo& OutResult)
 {
     Super::CalcCamera(Dt,OutResult);
+    // Leave room over the shoulder in confined platforms. Preserve portrait zoom.
+    if(Game&&Game->Rider49.Active&&!bFirstPerson&&!bDrone&&!bDriving&&Hero42)
+        OutResult.FOV+=14.f*FMath::SmoothStep(154.f,289.f,ViewDistance);
     if(CineLens38>0.f){
         OutResult.Location=CineEye38;
         OutResult.Rotation=CineLook38;

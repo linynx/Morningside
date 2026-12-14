@@ -247,8 +247,9 @@ void AVisitor::Pose42(float Dt)
         // A car interior is sheltered from the plaza. Keep only a little fill when seated.
         const float Close=1.f-FMath::SmoothStep(115.f,265.f,ViewDistance);
         const float Light=Hide ? 0.f : (.011f+.989f*Day)*SkyGain42*(InCar?.24f:1.f+.86f*Close);
-        North42->SetIntensity(Light*15.4f);
-        Ground42->SetIntensity(Light*3.5f);
+        const float Fill=Light*(1.f-.74f*float(Game->RailMix48.X));
+        North42->SetIntensity(Fill*15.4f);
+        Ground42->SetIntensity(Fill*3.5f);
     }
     if(!MotionGraph)return;
     const float Speed=(bDriving||bDrone)?0.f:float(GetVelocity().Size2D());

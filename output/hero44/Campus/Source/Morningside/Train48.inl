@@ -1,6 +1,8 @@
 // Included inside Station48. R62/R62A Conductor Induction 5A (NYCT), p.1
 // and photographs of cars 2286 and 2305. Proportions adapted to the tunnel.
 // X points toward the head car. The platform is on the local +Y side.
+#include "Leaf49.inl"
+
 inline void BuildCar48(FBuilder& B,int Car,int Dir)
 {
     const FColor Steel(174,177,175),Clean(203,206,204),Flash(234,233,222);
@@ -10,72 +12,10 @@ inline void BuildCar48(FBuilder& B,int Car,int Dir)
     auto Case=[&](FVector Pos,FVector Size,FColor C){B.Box(Pos,Size,C,false,1);};
     auto Strut=[&](FVector A,FVector D,double R,FColor C){B.Rod(A,D,R,C,false,1,6);};
 
-    // A panel's U points to the viewer's right and V points out of the car.
-    // Rounded panes use two chords per corner. The final inner edge is open
-    // so the interior behind the reveal has true parallax as the car passes.
-    struct FCarWall48
-    {
-        FBuilder& Mesh;
-        FVector U,V;
-        FVector Pt(double X,double Z,double D) const {return U*X+V*D+FVector(0,0,Z);}
-        void Strip(double L,double R,double Z,double H,double D,double E,FColor C,int K=1) const
-        {
-            Mesh.Quad(Pt(L,Z,D),Pt(R,Z,D),Pt(R,H,E),Pt(L,H,E),C,false,K);
-        }
-        void Plate(double X,double Z,double W,double H,double D,FColor C,int K=1) const
-        {
-            Strip(X-W*.5,X+W*.5,Z-H*.5,Z+H*.5,D,D,C,K);
-        }
-        void Disc(double X,double Z,double R,double D,FColor C,int K=1,int Count=16) const
-        {
-            auto Rim=[&](int I){
-                const double T=I*UE_DOUBLE_TWO_PI/Count;
-                return Pt(X+R*FMath::Cos(T),Z+R*FMath::Sin(T),D);
-            };
-            for(int I=1;I<Count-1;I+=2)
-                Mesh.Quad(Rim(0),Rim(I),Rim(I+1),Rim(I+2),C,false,K);
-        }
-        void Pane(double X,double Z,double W,double H,double D,bool Closed,FColor Tint) const
-        {
-            const double A=W*.5,T=H*.5;
-            auto Corner=[&](int I,int Level)
-            {
-                const int J=(I%12)/3;
-                const double L=(J==0||J==3)?1.:-1.,S=(J<2)?1.:-1.;
-                if(Level==0)return Pt(X+A*L,Z+T*S,D);
-                const double Angle=(J*2+I%3)*UE_DOUBLE_PI*.25;
-                const double Radius=Level==1?8.:Level==2?6.:4.5;
-                const double Front=Level==1?D+.75:Level==2?D+.22:D-3.2;
-                return Pt(X+(A-10.)*L+Radius*FMath::Cos(Angle),
-                          Z+(T-10.)*S+Radius*FMath::Sin(Angle),Front);
-            };
-            for(int I=0;I<12;++I)
-            {
-                if(I%3==2)
-                    Mesh.Quad(Corner(I,0),Corner(I+1,0),Corner(I+1,1),Corner(I,1),FColor(166,169,169),false,1);
-                else
-                    Mesh.Face(Corner(I,0),Corner(I+1,1),Corner(I,1),nullptr,FColor(166,169,169),0,1);
-                for(int J=1;J<3;++J)
-                    Mesh.Quad(Corner(I,J),Corner(I+1,J),Corner(I+1,J+1),Corner(I,J+1),
-                              J==1?FColor(24,28,31):FColor(63,72,72),false,2);
-            }
-            if(Closed)
-            {
-                for(int I=1;I<11;I+=2)
-                    Mesh.Quad(Corner(0,3),Corner(I,3),Corner(I+1,3),Corner(I+2,3),Tint,false,2);
-                // Close the raised window frame against the flush door leaf.
-                for(int I=0;I<12;I+=3)
-                {
-                    const FVector Start=Corner(I,0),Stop=Corner(I+3,0),Inset=V*(-4.3);
-                    Mesh.Quad(Start,Stop,Stop+Inset,Start+Inset,FColor(114,119,121),false,1);
-                }
-            }
-        }
-    };
-
     // A complete shell with a rolled shoulder and shallow arched roof.
     Case({0,0,-7},{1492,250,17},Lead);
-    Case({0,0,204},{1490,250,9},Steel);
+    // 218.5 cm from top of floor to underside, with the original arched roof.
+    Case({0,0,223},{1490,230,6},Steel);
     for(double S:{1.,-1.})
     {
         const FCarWall48 P{B,{S,0,0},{0,S,0}};
@@ -93,38 +33,12 @@ inline void BuildCar48(FBuilder& B,int Car,int Dir)
         }
         P.Strip(-746,746,202.,204.,126.,128.,Clean);
         P.Strip(-746,746,204.,206.,128.,126.,Lead);
-        for(double X:{-512.,0.,512.})
+        for(int I=0;I<3;++I)
         {
-            P.Plate(X,100,130,202,120,Seal,0);
-            P.Plate(X,198,130,7,125,Lead);
-            P.Plate(X,1,130,4,129,Clean);
-            for(double L:{-1.,1.})
-            {
-                const double Leaf=X+L*31.;
-                P.Plate(Leaf,98,59.,192.,122.,Clean);
-                P.Plate(Leaf,49,54,84,122.3,Steel);
-                P.Plate(Leaf,5,56,4,122.6,Dull);
-                P.Pane(Leaf,137,48,84,126.1,true,Cab);
-                P.Plate(Leaf,159,36,20,123.15,FColor(121,142,141),6);
-                P.Plate(Leaf,164,36,2.8,123.4,FColor(206,207,184),6);
-                P.Plate(Leaf,125,35,43,123.2,FColor(60,78,84),2);
-                P.Plate(Leaf+L*11,136,2,69,123.6,FColor(141,155,150),2);
-                P.Plate(Leaf,84,29,4,122.65,Seal,0);
-                P.Plate(Leaf,84,21,.55,122.9,Ivory,0);
-                P.Plate(X+L*63,99,4.,199.,126.,Dull);
-                const double J=X+L*65.;
-                B.Quad(P.Pt(J,1,120),P.Pt(J,195,120),P.Pt(J,195,126),P.Pt(J,1,126),Lead,false,1);
-            }
-            P.Plate(X,98,3,193,123,Void,0);
-            P.Plate(X,194,124,2,126,Flash);
-            for(int K=-2;K<=2;++K)
-            {
-                const double Vent=X+K*20.;
-                P.Plate(Vent,197.6,17.,1.7,125.4,Seal,0);
-                P.Plate(Vent,199.1,17.,.7,125.6,Clean);
-            }
-            P.Plate(X+70.,185.,6.,11.,126.6,Lead);
-            P.Disc(X+70.,185,2.,127.,FColor(111,49,32),2,8);
+            const double X=(I-1)*512.;
+            P.Jamb(X);
+            if(S<0.)
+                for(int J=0;J<2;++J)P.Leaf(X,J?1.:-1.,1+2*I+J);
         }
         // Four uninterrupted spans of corrugated stainless steel below the panes.
         for(double Sign:{-1.,1.})for(int Span=0;Span<2;++Span)
@@ -132,8 +46,10 @@ inline void BuildCar48(FBuilder& B,int Car,int Dir)
             const double X=Sign*(Span?661.5:256.),W=Span?169.:382.;
             const double Left=X-W*.5,Right=X+W*.5;
             P.Plate(X,45,W,92,126,Steel);
+            P.Strip(Right,Left,1.5,91.,114.,114.,Steel);
+            P.Strip(Right,Left,185.,220.,114.,114.,Steel);
             P.Plate(X,193,W,16,126,Steel);
-            P.Plate(X,-5,W,11,126,Dull);
+            P.Plate(X,-5,W,8,126,Dull);
             P.Strip(Left,Right,-12.,-9.,124.,126.,Lead);
             for(int K=0;K<9;++K)
             {
@@ -144,50 +60,33 @@ inline void BuildCar48(FBuilder& B,int Car,int Dir)
             }
             P.Strip(Left,Right,85.,86.8,126,129,Dull);
             P.Strip(Left,Right,86.8,88.,129,126,Flash);
-            // Windows are cut through the outer wall, with window reveals,
-            // seat shells, dark aisle, light strips and vertical grab poles.
+            // The 62 cm leaves slide between the inboard lining and outer
+            // corrugation. Keep this entire pocket clear of window reveals.
             double Edge=Left;
             for(int J=0;J<(Span?1:2);++J)
             {
-                const double Mid=Span?Sign*682.:X+(J?82.:-82.),Width=Span?74.:150.;
+                const double Mid=Span?Sign*686.:X+(J?66.:-66.),Width=Span?72.:126.;
                 const double L=Mid-Width*.5,R=Mid+Width*.5;
                 P.Strip(Edge,L,91,185,126,126,Steel);
+                P.Strip(L,Edge,91,185,114,114,Steel);
                 Edge=R;
-                P.Pane(Mid,138,Width,94,126,false,Cab);
-                if(!Span&&(Sign<0.||!J))P.Plate(Mid,162.,Width-7,3.,125.5,Dull);
-                P.Strip(L,R,91,185,44.,44.,FColor(72,88,90),6);
-                P.Strip(L,R,142,184,45.,45.,FColor(135,150,149),6);
-                P.Strip(L,R,169,175,47.,47.,FColor(214,219,200),6);
-                P.Strip(L,R,91,94,44.,124.,Lead);
-                P.Strip(L,R,185,181,44.,124.,FColor(153,161,155),6);
-                for(double U:{L,R})
-                    B.Quad(P.Pt(U,91,44),P.Pt(U,185,44),P.Pt(U,185,123),P.Pt(U,91,123),Dull,false,1);
-                if(!Span)
-                {
-                    for(int I=0;I<3;++I)
-                    {
-                        const double Q=L+25+I*50.;
-                        const FColor Seat=(I==1)?FColor(157,83,38):FColor(193,130,55);
-                        P.Strip(Q-24,Q+24,91.,111.,56.,53.,Seat,6);
-                        P.Plate(Q,111.,41,2.,54.,FColor(208,154,94),6);
-                    }
-                    const double Pole=Mid+(J?32.:-32.);
-                    P.Plate(Pole,138.,3.,91.,86.,Dull);
-                    P.Plate(Pole+.7,138.,.9,91.,86.4,Flash,6);
-                    P.Plate(Mid,156.,Width-8,1.3,103.,Lead);
-                }
-                else P.Plate(Mid,138,Width-8,83,118,Cab,2);
+                P.Window(Mid,138,Width,94,126.,114.);
+                if(!Span&&(Sign<0.||!J))
+                    Case(P.Pt(Mid,162.,120.),{Width-10.,10.7,3.},Dull);
                 if(!Span&&Sign>0.&&J)
                 {
-                    P.Plate(Mid,151,136,51,120,Lead);
-                    P.Plate(Mid,151,132,47,120.65,Void,0);
-                    P.Disc(Mid-44,151,16,121.,Red,6,24);
-                    B.Text(TEXT("1"),P.Pt(Mid-44,151,121.4),P.U,Up,20,Ivory,16,6);
+                    // A physical rollsign housing behind the glass. Its
+                    // opposite face and interior signage belong to Cabin49.
+                    Case(P.Pt(Mid,154.,116.72),{112.,3.4,41.},Lead);
+                    P.Plate(Mid,154,108,38,118.57,Void,0);
+                    P.Disc(Mid-37,154,14.5,118.87,Red,6,24);
+                    B.Text(TEXT("1"),P.Pt(Mid-37,154,119.21),P.U,Up,18,Ivory,15,6);
                     const FString Terminal=Dir>0?TEXT("242 St"):TEXT("South Ferry");
-                    B.Text(Terminal,P.Pt(Mid+18,151,121.4),P.U,Up,10.5,Ivory,80,6);
+                    B.Text(Terminal,P.Pt(Mid+15.,154,119.21),P.U,Up,9.8,Ivory,68.,6);
                 }
             }
             P.Strip(Edge,Right,91,185,126,126,Steel);
+            P.Strip(Right,Edge,91,185,114,114,Steel);
             if(Span)
             {
                 const double Seam=Sign*733.;
@@ -256,19 +155,30 @@ inline void BuildCar48(FBuilder& B,int Car,int Dir)
     {
         const FCarWall48 End{B,{0,-S,0},{S,0,0}};
         const bool Head=S>0&&Car==0,Tail=S<0&&Car==9;
-        Case({S*744.,0,98},{5.,251.,208.},Steel);
+        // Outward end walls follow the original silhouette. The center
+        // passage remains closed but now has an actual end-door window.
+        End.Skins(-39.5,39.5,-5.,201.,60.,89.,138.,747.5,741.5,Clean);
+        for(double D:{-1.,1.})
+        {
+            End.Plate(D*38.,99.,2.85,201.,747.72,Lead);
+            End.Plate(D*38.,99.,2.85,201.,741.21,Lead);
+        }
+        End.Plate(0,198.5,75.,2.,747.9,Lead);
+        End.Plate(0,2.,75.,2.,747.9,Lead);
+        End.Strip(-39.5,39.5,201.,201.,746.,747.5,Steel);
         Case({S*747.,0,-12},{11.,250.,12.},Lead);
         Case({S*751.,0,-44},{37.,48.,23.},Seal);
-        End.Plate(0,99,79,201,747.,Lead);
-        End.Plate(0,99,73,195,747.5,Clean);
-        End.Pane(0,138,60,89,751.,true,Cab);
         End.Plate(30,85,3,23,749.,Seal);
         for(double L:{-1.,1.})
         {
             const double X=L*81.;
-            End.Pane(X,140,69,87,750.,true,Cab);
-            End.Plate(X,157.,54.,12.,747.1,FColor(68,85,92),2);
-            End.Plate(X,170.,52.,1.2,747.4,FColor(128,141,142),2);
+            End.Skins(X-41.5,X+41.5,-5.,201.,69.,87.,140.,746.5,741.5,Steel);
+            End.Strip(L*122.5,L*126.,-5.,201.,746.5,746.5,Steel);
+            End.Strip(L*39.5,L*126.,201.,201.,746.,746.5,Steel);
+            B.Quad(End.Pt(L*126.,-5.,746.5),End.Pt(L*126.,201.,746.5),
+                   End.Pt(L*126.,201.,746.),End.Pt(L*126.,-5.,746.),Steel,false,1);
+            B.Quad(End.Pt(L*39.5,0.,746.5),End.Pt(L*39.5,201.,746.5),
+                   End.Pt(L*39.5,201.,747.5),End.Pt(L*39.5,0.,747.5),Lead,false,1);
             End.Plate(X,70.,52.,31.,748.,Lead);
             for(double J:{-1.,1.})
             {
@@ -288,9 +198,10 @@ inline void BuildCar48(FBuilder& B,int Car,int Dir)
         }
         if(Head||Tail)
         {
-            End.Plate(79.,143.,57.,61.,750.7,Void,0);
-            End.Disc(79.,143.,25.,751.3,Red,6,32);
-            B.Text(TEXT("1"),End.Pt(79.,143.,752.),End.U,Up,32.,Ivory,28.,6);
+            // Recess the end route disc inside the cab behind the glass.
+            Case(End.Pt(79.,143.,738.),{6.,57.,61.},Void);
+            End.Disc(79.,143.,25.,741.6,Red,6,32);
+            B.Text(TEXT("1"),End.Pt(79.,143.,742.2),End.U,Up,32.,Ivory,28.,6);
             Strut(End.Pt(-107.,103.,751.),End.Pt(-69.,152.,751.),1.,Seal);
             Strut(End.Pt(-86.,130.,752.),End.Pt(-62.,171.,752.),1.45,Seal);
         }

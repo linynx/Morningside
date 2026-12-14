@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Morningside · 1 Train</title>
+<style>
+*{box-sizing:border-box}
+body{max-width:1240px;margin:0 auto;background:#111519;color:#f6f6f2;font:16px/1.45 system-ui,sans-serif;padding:2rem clamp(12px,3vw,44px)}
+header,nav,.tools,footer{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header{border-top:5px solid #efeee9;padding:13px 0 20px}
+header b{background:#b8201b;color:#fff;display:grid;place-items:center;border-radius:50%;width:48px;height:48px;font-size:30px}
+h1,h2,p{margin:0}h1{font-size:clamp(16px,3.4vw,32px);letter-spacing:-.04em}
+h2{font-size:18px;font-weight:550}
+small,p,output{background-color:#111519;color:#d7dfe1;font-size:14px}
+nav{gap:6px;margin:0 0 12px}
+button{background:#242a30;border:1px solid #444a4f;color:inherit;font:inherit;padding:8px 14px;cursor:pointer;border-radius:4px}
+button[aria-pressed=true],button:hover{background:#ecebe7;color:#171d21}
+figure{margin:0}
+figure a{display:grid;place-items:center;background:#090c0d}
+#frame{max-height:66vh;display:block;max-width:100%;aspect-ratio:1.6;object-fit:contain}
+.tools{padding:12px 0}output{font-variant-numeric:tabular-nums;margin-left:auto}
+#strip{display:flex;gap:7px;overflow-x:auto;padding:3px 0 11px}
+#strip button{border:2px solid transparent;padding:0;display:flex;flex-shrink:0;overflow:hidden}
+#strip img{width:105px;height:65px;object-fit:cover;opacity:.6}
+#strip button[aria-pressed=true]{border-color:#fac75d}
+#strip button[aria-pressed=true] img,#strip button:hover img{opacity:1}
+footer{margin-top:12px;justify-content:space-between}
+</style>
+<header><b>1</b><div><h1>116 St　↔　Cathedral Pkwy</h1><small>Morningside　/　UE 5.8 游戏实拍</small></div></header>
+<nav aria-label="查看分组"></nav>
+<figure><a id="full" href="views/aisle.png" target="_blank" rel="noopener"><img id="frame" src="views/aisle.png" alt="列车过道"></a>
+<figcaption class="tools"><h2 aria-live="polite"></h2><output></output><button id="prev" aria-label="上一张">←</button><button id="next" aria-label="下一张">→</button></figcaption></figure>
+<div id="strip" aria-label="所有画面"></div>
+<footer><p>← → 切换　点大图查看原尺寸</p><p>本机游戏截图。地下尺寸为估算，运行时间由游戏模拟。</p></footer>
+<script>
+const sections=[
+  ["1 号线","views","aisle 车厢过道|seats 拼色座席和拉杆|lining 车窗和顶灯|door 从车内望向哥大站|pair 通往站台的双扇滑门|window 车窗与座席|arrival 北行列车进站|late 站台候车区|twoway 下城站台|both 116街南端|local 哥大瓷牌与列车"],
+  ["116 街 → 110 街","south","stairs 从站厅走下西侧站台|waiting 下城站台候车|opening 找到开放的车门|threshold 跨过门槛|held 站在门口时列车暂缓关门|inside 进入车厢|rolling 列车起步|tunnel 从侧窗看站台|crossing 移动到下一组门|braking 进站减速|destination 抵达110街|exit 西侧站台|street 从西北口回到街面"],
+  ["110 街站","views","110 北段站台|tile 110街站名瓷牌|arch 上城方向闸机|hall 东南口通道|110south 南端延长段|cathedral 东北入口|se 东南入口|nw 西北入口"],
+  ["110 街 → 116 街","north","stairs 从东南口进入站台|waiting 上城站台候车|opening 列车停稳|threshold 步行登车|inside 从第五节车厢看向北面|rolling 沿着百老汇北上|crossing 行驶中看向东侧车门|braking 返回116街|destination 从车内望向哥大站|clear 终点等候后走出车厢|exit 回到上城站台|street 走出哥大一侧的楼梯"]
+]
+const el=q=>document.querySelector(q),all=[],groups=[],tiles=[]
+const button=(root,title,action)=>{
+ const b=document.createElement("button")
+ b.type="button";b.title=title;b.setAttribute("aria-label",title);b.onclick=action;el(root).append(b);return b
+}
+sections.forEach(([name,path,items],group)=>{
+ const first=all.length
+ const b=button("nav",name,()=>show(first));b.textContent=name;groups.push(b)
+ items.split("|").forEach(item=>{
+  const [file,...words]=item.split(" "),title=words.join(" "),src=path+"/"+file+".png",i=all.length
+  all.push({src,title,group})
+  const t=button("#strip",title,()=>show(i)),img=new Image()
+  img.alt="";img.src=src;t.append(img);tiles.push(t)
+ })
+})
+let current=0
+function show(index){
+ current=(index+all.length)%all.length
+ const {src,title,group}=all[current]
+ el("#frame").src=src;el("#frame").alt=title;el("#full").href=src;el("h2").textContent=title
+ el("output").textContent=String(current+1).padStart(2,"0")+" / "+all.length
+ groups.forEach((b,i)=>b.setAttribute("aria-pressed",i===group))
+ tiles.forEach((b,i)=>b.setAttribute("aria-pressed",i===current))
+ const area=el("#strip")
+ area.scrollLeft+=tiles[current].getBoundingClientRect().left-area.getBoundingClientRect().left-area.clientWidth/2+53
+}
+el("#prev").onclick=()=>show(current-1);el("#next").onclick=()=>show(current+1)
+document.addEventListener("keydown",e=>{if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();show(current+(e.key==="ArrowLeft"?-1:1))}})
+show(0)
+</script>
+</html>

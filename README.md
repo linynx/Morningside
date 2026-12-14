@@ -36,13 +36,27 @@ uv run --frozen python -B output/hero44/assets.py --check
 
 用 WASD 移动，按住 Shift 跑步。Tab 切换人物近景，V 切换视角，M 打开地图。按 P 到车辆旁，T 上下车，驾驶时用空格刹车。
 
-## 116 St – Columbia University 站
+## 乘 1 号线往返哥大和 Cathedral Parkway
+
+| 从哪里出发 | 去哪个站台 | 如何出站 |
+| --- | --- | --- |
+| [116 St.command](116%20St.command) 或按 `L` | 先到站厅，走到西侧的 Downtown 站台 | 到 110 街后，从 Broadway 西北口上街 |
+| [110 St.command](110%20St.command) 或按 `\` | 东北口和东南口都接 Uptown 站台 | 到 116 街后，沿楼梯上站厅或走 115 街单向出口 |
+
+在站台上按小地图的白色标记找车门。标记变绿后用 WASD 走进去。等车提示出现时，按 E 可以跳过一段等待。按 V 进入第一人称可以沿过道走到下一组车门。车厢图上方朝北，红色标记表示车门关闭，绿色表示可以下车。车门遇到人时会等候，到终点后列车会等你下车。110 街两侧站台各有闸机，换向要先上街。
+
+- [110 街入口](output/hero44/Campus/Source/Morningside/Access49.inl)结合 [MTA 三个出入口](https://data.ny.gov/resource/i9wp-a4ja.json?station_id=308)、2017 年激光雷达点云中的灯球和站牌定位。西北、东北、东南三处楼梯上沿中点与 MTA 记录点的平面距离分别约为 1.76、1.35、1.38 米。两种资料采用的参考点不同，差值不能解释为测量精度。[站台](output/hero44/Campus/Source/Morningside/Cathedral49.inl)的壁面色带、站名字牌、瓷砖柱和延长段参考了[站内照片](https://commons.wikimedia.org/wiki/File:Cathedral_Parkway_110th_Street_IRT_Broadway_003.JPG)与[站点布局](https://en.wikipedia.org/wiki/Cathedral_Parkway%E2%80%93110th_Street_station_%28IRT_Broadway%E2%80%93Seventh_Avenue_Line%29)。
+- [两个站台的中心](output/hero44/Campus/Source/Morningside/Line49.h)按 OpenStreetMap 的站台轮廓估算。游戏中的中心间距约 455 米，116 街站台中心较上一版向南调整约 29 米，街面入口保持原位。地下标高、坡度、通道尺寸和设备位置为估算。
+- [车厢](output/hero44/Campus/Source/Morningside/Cabin49.inl)参考 [R62A 实车内景](https://commons.wikimedia.org/wiki/File:R62A_1_Train_Interior.jpg)，车门、立杆和座位布局适配角色的碰撞体。两站之间的[运行过程](output/hero44/Campus/Source/Morningside/Service49.inl)约 43 秒。列车声音和时刻由游戏模拟。目前只支持这两站间乘车，未实现票务、坐下或跨车厢通行。
+- 运行 `bash output/hero44/ride49.command` 可在已恢复资源的 Mac 上生成[本机实拍图集](output/rail49/index.html)，并测试两站双向步行、登乘、门槛等候、终点留车与三个 110 街出口。使用 `views`、`south`、`north` 或 `east` 参数可单独运行。加 `--verify-only` 可复核已有日志和图像，无需再次启动 UE。画面测试关闭声音。运行 `uv run --frozen python -B output/hero44/line_check49.py --strict` 核对本地测绘数据，只有源码时可改用 `--facts-only`。
+
+### 116 St – Columbia University 站
 
 双击 [116 St.command](116%20St.command) 可从 Broadway 的哥大一侧出发。在已有游戏里，步行时或打开地图后按 L 到同一处。沿绿灯楼梯下到站厅，穿过闸机。东侧站台通往上城，西侧通往下城。两边各有两段楼梯连接站厅。上城站台南端另有一条单向通往 115 街的出口。Shift 控制快步，V 可在狭窄楼梯上切换视角。
 
 - 五处地面开口采用 [MTA 出入口数据](https://data.ny.gov/resource/i9wp-a4ja.json?station_id=307) 区分通行方向，结合 2017 年激光雷达灯球与站牌点位、[纽约市车行道数据](https://data.cityofnewyork.us/d/i36f-5ih7) 和 OpenStreetMap 校准。[现场照片](https://www.columbiaspectator.com/spectrum/2024/08/19/your-guide-to-navigating-morningside-heights/)用于辨认栏杆、站牌与灯柱。广告是原创图案。115 街的灯色、文字和开门方式属于游戏还原。
 - [站台](output/hero44/Campus/Source/Morningside/Platform48.inl) 参考[纽约市地标保护委员会报告](https://s-media.nyc.gov/agencies/lpc/lp/1096.pdf)、[站台照片](https://commons.wikimedia.org/wiki/File:116th_Street_Columbia_University_IRT_006.JPG)、[楼梯档案](https://www.loc.gov/pictures/item/ny0387.photos.120138p/)和[站厅照片](https://commons.wikimedia.org/wiki/File:ColumbiaStation1.13.08ByLuigiNovi3.jpg)。瓷牌、柱头和校徽为简化造型。地下深度、楼梯级数、站厅尺寸、闸机排列和 115 街通道转折是估算，不能据此导航。
-- [列车](output/hero44/Campus/Source/Morningside/Train48.inl) 按 [R62A 参考资料](https://data.ntsb.gov/Docket/Document/docBLOB?FileExtension=pdf&FileName=R-62A+FAMILIARIZATION+Conductor+induction+hand+out-Rel.pdf&ID=17890526#page=1) 调整到场景净空。外侧两股轨道各有一列十节编组，中间轨道留空。发车时间和声音由本地模拟。当前可以步行看车，尚不支持购票、登车或前往下一站。
+- [列车](output/hero44/Campus/Source/Morningside/Train48.inl) 按 [R62A 参考资料](https://data.ntsb.gov/Docket/Document/docBLOB?FileExtension=pdf&FileName=R-62A+FAMILIARIZATION+Conductor+induction+hand+out-Rel.pdf&ID=17890526#page=1) 调整到场景净空。外侧两股轨道各有一列十节编组，中间轨道留空。每节车厢靠站台的一侧有三组双扇滑门。
 
 运行 `bash output/hero44/station48.command` 会检查本地资产和出入口参考数据，在 UE 游戏里拍摄 20 个位置，测试四条往返路线、115 街单向出口和站台边缘。结束后打开[本机实拍图集](output/station48/index.html)，用左右键切换。仓库只保留图集模板。验收脚本关闭音频。位置检查可以单独运行 `uv run --frozen python -B output/hero44/station_check.py --facts-only`，不依赖大型场景文件。
 

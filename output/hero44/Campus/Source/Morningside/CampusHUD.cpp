@@ -1,4 +1,5 @@
 #include "Campus.h"
+#include "Line49.h"
 
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
@@ -40,6 +41,8 @@ void ACampusHUD::DrawHUD()
     const bool Large = Player->bShowMap;
     if (!Player->bShowHud && !Large) return;
     const FVector Here = Player->GetActorLocation();
+    const auto& Rail=Game->Rider49;
+    const bool Subway=Rail.Active&&!Player->bDriving&&!Player->bDrone;
     const double Feet = Here.Z - Player->EyeHeight;
     double Range;
     const int32 Near = Game->NearestBuilding(Here, Range);
@@ -84,20 +87,61 @@ void ACampusHUD::DrawHUD()
         }
         Label(TEXT("W / S    Building         A / D    Floor         1-9    Landmarks"), X0+728, Y0+643, 17, Paper, 464);
         if(Game->Metro48!=INDEX_NONE)
-            Label(TEXT("L     116 St - Columbia University     /     1 train"), X0+728, Y0+668, 16, Gold, 464);
+            Label(TEXT("1 TRAIN     L    Columbia    /    \\    Cathedral Pkwy"), X0+728, Y0+668, 16, Gold, 464);
         Label(TEXT("Conceptual interiors and estimated elevations."), X0+728, Y0+692, 15, Muted, 464);
     }
     else
     {
 
-        const int Mins=(FMath::RoundToInt(Game->Hour39*60.)+1440)%1440;
-        const float ClockLeft=Width*.5f-149.f;
-        Box(ClockLeft,29,298,58,Ink); Box(ClockLeft,29,298,2,Line);
-        Box(ClockLeft+Mins/1440.f*294.f,28,4,5,Gold);
-        Label(FString::Printf(TEXT("%02d:%02d    /    %s"),Mins/60,Mins%60,
-            Player->Run39?TEXT("LIVE   60x"):Player->Track39?TEXT("SEEKING"):TEXT("HOLD")),ClockLeft+14,37,16,Gold,262);
-        Label(TEXT(", .   Scrub      [ ]   Scene      /   Play"),ClockLeft+14,59,14,Paper,270);
-        if(!Player->bDrone&&!Player->bDriving&&!Player->Mode37&&Here.Y>31000.){
+        if(!Subway)
+        {
+            const int Mins=(FMath::RoundToInt(Game->Hour39*60.)+1440)%1440;
+            const float ClockLeft=Width*.5f-149.f;
+            Box(ClockLeft,29,298,58,Ink); Box(ClockLeft,29,298,2,Line);
+            Box(ClockLeft+Mins/1440.f*294.f,28,4,5,Gold);
+            Label(FString::Printf(TEXT("%02d:%02d    /    %s"),Mins/60,Mins%60,
+                Player->Run39?TEXT("LIVE   60x"):Player->Track39?TEXT("SEEKING"):TEXT("HOLD")),ClockLeft+14,37,16,Gold,262);
+            Label(TEXT(", .   Scrub      [ ]   Scene      /   Play"),ClockLeft+14,59,14,Paper,270);
+        }
+        if(Subway)
+        {
+            const double Left=Width-382.;
+            const FLinearColor Red(.86,.026,.018,1.);
+            const bool North=Rail.Track==0;
+            const bool Last=Rail.Stop==Rail.Track&&!Rail.Inside;
+            const int Seconds=FMath::CeilToInt(Rail.Seconds);
+            const bool Rolling=Rail.Inside&&Rail.Speed>.1;
+            Box(Left,29,352,114,Ink);
+            Box(Left,29,352,3,Red);
+            for(int J=-12;J<=12;++J)
+            {
+                const double R=FMath::Sqrt(169.-J*J);
+                Box(Left+27-R,54+J,R*2.,1.2,Red);
+            }
+            Label(TEXT("1"),Left+21.7,43,21,Paper);
+            Label(North?TEXT("Uptown   /   116 St"):TEXT("Downtown   /   110 St"),Left+52,42,20,Paper,282);
+            const TCHAR* A=North?TEXT("110 St"):TEXT("116 St");
+            const TCHAR* D=North?TEXT("116 St"):TEXT("110 St");
+            Label(A,Left+14,73,14,Muted);Label(D,Left+293,73,14,Muted);
+            Box(Left+72,80,206,2,Muted);
+            const double Progress=FMath::Clamp(1.-100.*Rail.Meters/Line49::Length,0.,1.);
+            Box(Left+72,79,206*Progress,4,Red);
+            for(double X1:{72.,278.})Box(Left+X1-4.,77,8,8,Paper);
+            Box(Left+66.+206*Progress,75,12,12,Red);
+            FString State;
+            if(Rolling)State=FString::Printf(TEXT("%d km/h      %d m      Arrival in %ds"),
+                FMath::RoundToInt(Rail.Speed*.036),FMath::RoundToInt(Rail.Meters),Seconds);
+            else if(Rail.Inside&&Rail.Through&&Rail.Terminal)State=TEXT("End of ride    /    Step onto platform");
+            else if(Last)State=North?TEXT("For 110 St use the west platform"):TEXT("For 116 St use the east platform");
+            else if(Rail.Holding)State=TEXT("Doors held   /   Clear the threshold");
+            else if(Rail.Inside&&Rail.Through)State=FString::Printf(TEXT("On board     /     Doors close in %ds"),Seconds);
+            else if(Rail.Through)State=FString::Printf(TEXT("Walk through open doors     %ds"),Seconds);
+            else if(Rail.CanWait)State=FString::Printf(TEXT("E   Wait for train     /     %ds"),Seconds);
+            else if(Rail.Leaf>0.||Rail.Inside)State=TEXT("Stand clear of the doors");
+            else State=FString::Printf(TEXT("Next train     /     %ds"),Seconds);
+            Label(State,Left+16,105,16,Gold,323);
+        }
+        else if(!Player->bDrone&&!Player->bDriving&&!Player->Mode37&&Here.Y>31000.){
             const float Left38=Width-365;
             Box(Left38,29,335,72,Ink);Box(Left38+331,29,4,72,Gold);
             Label(Player->Trail38!=INDEX_NONE?FString::Printf(TEXT("C    Stop walk     /    %.0f m"),Player->Left38):
@@ -178,6 +222,10 @@ void ACampusHUD::DrawHUD()
             else if(Here.X>1200.&&Here.X<4020.)Place=TEXT("116 St   /   Columbia University");
             else if(Here.X<-4980.&&Here.X>-5980.&&Here.Y>-13000.)Place=TEXT("115 St   /   Exit only");
         }
+        if(Game->Metro49!=INDEX_NONE&&FMath::Abs(Here.Y+14210.)<2070.&&FMath::Abs(Here.X-Line49::Cathedral)<4000.)
+            Place=TEXT("110 St   /   Cathedral Parkway");
+        if(Subway)Place=Rail.Inside?FString::Printf(TEXT("Broadway   /   Car %02d"),Rail.Car+1):
+            Rail.Stop==0?TEXT("116 St   /   Columbia University"):TEXT("110 St   /   Cathedral Parkway");
         Label(Place, 49, 63, 22, Paper, 308);
         Box(Width - 418, Height - 91, 388, 54, Ink);
         Label(Player->SitStage47>0 ? TEXT("E   Stand up      V   View      Mouse   Look") :
@@ -229,6 +277,10 @@ void ACampusHUD::DrawHUD()
         }
         DrawLine(A.X*Scale, A.Y*Scale, B.X*Scale, B.Y*Scale, C, Thickness*Scale);
     };
+    if(Subway&&!Large)
+    {
+        #include "RailMap49.inl"
+    }
     for (const auto& Link:Game->District.Links)
         Segment(ProjectPoint(Link.A),ProjectPoint(Link.B),Line,Large?4.5f:2.4f);
     for (int32 I = 0; I < Game->Buildings.Num(); ++I)
@@ -241,9 +293,10 @@ void ACampusHUD::DrawHUD()
     }
     if(Game->Metro48!=INDEX_NONE)
     {
-        const auto P=ProjectPoint(FVector2D(2730.,-14100.));
-        if(InMap(P))
+        for(const auto Q:{FVector2D(2730.,-14100.),FVector2D(Line49::Cathedral,-14210.)})
         {
+            const auto P=ProjectPoint(Q);
+            if(!InMap(P))continue;
             const double R=Large?11.:4.;
             Box(P.X-R,P.Y-R,2.*R,2.*R,FLinearColor(.82,.026,.028));
             if(Large)Label(TEXT("1"),P.X-4,P.Y-9,17,Paper);

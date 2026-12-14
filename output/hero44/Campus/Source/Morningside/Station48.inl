@@ -1,5 +1,5 @@
 // 116 St / Columbia University. Local north, east, up in cm, with the
-// platform at zero. Only the five street portals are tied to survey features.
+// platform at zero. Only the eight street portals are tied to survey features.
 // The vertical section and below-street landings are reconstruction estimates.
 namespace Station48
 {
@@ -9,20 +9,24 @@ struct FPortal
     FVector Lip;
     double Dir,Half,Run;
     bool ExitOnly;
+    bool Cathedral=false;
 };
 static const FPortal Gates[]={
     {{1785,1760,784}, 1,87,460,false},
     {{3665,1752,797},-1,87,498,false},
     {{1778,-1655,757},1,87,471,false},
     {{3665,-1659,795},-1,87,493,false},
-    {{-5312,1748,599},-1,87,435,true}
+    {{-5312,1748,599},-1,87,435,true},
+    {Line49::Offset()+FVector(1080,-1650,587),-1,87,432,false,true},
+    {Line49::Offset()+FVector(1307,1758,580),-1,87,423,false,true},
+    {Line49::Offset()+FVector(-2592,1759,543),1,87,420,false,true}
 };
 
 // Clip both the visible paving and its physics triangles. Carry the original
 // tangent frame, scan UVs and baked exposure through the cut.
 struct FOpening
 {
-    int32 Count[5]={};
+    int32 Count[UE_ARRAY_COUNT(Gates)]={};
     using FPoly=TArray<FProcMeshVertex,TInlineAllocator<10>>;
     static FProcMeshVertex Interpolate(const FProcMeshVertex& A,const FProcMeshVertex& B,double T)
     {
@@ -41,10 +45,11 @@ struct FOpening
         const int32 Top=V.Num()-3;
         const FVector Lo=V[Top].Position.ComponentMin(V[Top+1].Position).ComponentMin(V[Top+2].Position)-Origin;
         const FVector Hi=V[Top].Position.ComponentMax(V[Top+1].Position).ComponentMax(V[Top+2].Position)-Origin;
-        if(Lo.X>3700.||Hi.X<-5800.||Lo.Y>1850.||Hi.Y<-1750.)return;
+        if(Lo.X>3700.||Hi.X<-51000.||Lo.Y>1850.||Hi.Y<-1850.)return;
+        if(Hi.X<-5800.&&Lo.X>-47000.)return;
         TArray<FPoly,TInlineAllocator<6>> Polys;
         bool Changed=false;
-        for(int Index=0;Index<5;++Index)
+        for(int Index=0;Index<int(UE_ARRAY_COUNT(Gates));++Index)
         {
             const auto& G=Gates[Index];
             const double X2=G.Lip.X+G.Dir*G.Run;
@@ -103,7 +108,9 @@ struct FBuilder
     AActor* Site;
     UMaterialInterface* Material;
     USceneComponent* Parent;
-    FProcMeshSection Parts[4];
+    FProcMeshSection Parts[5];
+    FVector StaticOffset=FVector::ZeroVector;
+    UMaterialInstanceDynamic* Glazing=nullptr;
     TArray<FLetter> Type;
     bool Moving=false;
     int32 Triangles=0, Lamps=0;
@@ -143,28 +150,44 @@ struct FBuilder
         auto* M=NewObject<UProceduralMeshComponent>(Site);
         M->SetMobility(Moving?EComponentMobility::Movable:EComponentMobility::Static);
         M->SetupAttachment(Parent);
-        if(!Moving)M->SetRelativeLocation(Origin);
+        if(!Moving)M->SetRelativeLocation(Origin+StaticOffset);
         M->SetCanEverAffectNavigation(false);
         M->bUseComplexAsSimpleCollision=true;
-        M->SetCollisionProfileName(Id?TEXT("BlockAll"):TEXT("NoCollision"));
-        S.bEnableCollision=Id!=0;
+        const bool Collision=Id>=1&&Id<=3;
+        M->SetCollisionProfileName(Collision?(Moving?TEXT("BlockAllDynamic"):TEXT("BlockAll")):TEXT("NoCollision"));
+        S.bEnableCollision=Collision;
         if(Id==3)
         {
             M->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
             M->SetCollisionResponseToAllChannels(ECR_Ignore);
             M->SetCollisionResponseToChannel(ECC_Camera,ECR_Block);
         }
-        if(Id>=2)
+        if(Id==2||Id==3)
         {
             M->SetCastShadow(false);
             M->SetHiddenInGame(true);
         }
-        M->SetMaterial(0,Material);
+        if(Id==4)M->SetCastShadow(false);
+        M->SetMaterial(0,Id==4&&Glazing?Glazing:Material);
         M->SetProcMeshSection(0,S);
         M->RegisterComponent();
         S.Reset();
     }
-    void Flush(){for(int I=0;I<4;++I)FlushPart(I);}
+    void Flush(){for(int I=0;I<5;++I)FlushPart(I);}
+    void Glass49(FVector A,FVector B,FVector C,FVector D)
+    {
+        if(!Glazing)
+        {
+            auto* Source=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/District/M_ClearPane.M_ClearPane"));
+            if(!Source)return;
+            Glazing=UMaterialInstanceDynamic::Create(Source,Site);
+            Glazing->SetVectorParameterValue(TEXT("Tint"),FLinearColor(.52,.64,.65,1.));
+            Glazing->SetScalarParameterValue(TEXT("Reflectance"),.42f);
+            Glazing->SetScalarParameterValue(TEXT("Roughness"),.12f);
+            Glazing->SetScalarParameterValue(TEXT("Metalness"),.06f);
+        }
+        Face(A,B,C,&D,FColor::White,4,0);
+    }
     void Face(const FVector& A,const FVector& B,const FVector& C,const FVector* D,FColor Tint,int Id,int Finish)
     {
         auto& S=Parts[Id];
@@ -269,8 +292,8 @@ struct FBuilder
     void Lamp(FVector At,float Power,float Radius,FColor Tint=FColor(255,248,229),float Span=86.f)
     {
         auto* L=NewObject<UPointLightComponent>(Site);
-        L->SetupAttachment(Site->GetRootComponent());
-        L->SetRelativeLocation(Origin+At);
+        L->SetupAttachment(Parent);
+        L->SetRelativeLocation(Moving?At:Origin+StaticOffset+At);
         L->SetMobility(EComponentMobility::Movable);
         L->SetCastShadows(false);
         L->SetIntensityUnits(ELightUnits::Candelas);
@@ -288,12 +311,14 @@ struct FBuilder
 #include "Platform48.inl"
 #include "Train48.inl"
 #include "Hall48.inl"
+#include "Cathedral49.inl"
+#include "Tunnel49.inl"
+#include "Cabin49.inl"
 
 struct FTransit
 {
     USceneComponent* ExitLeaf=nullptr;
-    USceneComponent* Consists[2]={};
-    double Elapsed=0.,Open=0.;
+    double Open=0.;
     bool Leaving=false;
     const FColor Tile=FColor(224,225,210),Zinc=FColor(158,161,156),Charcoal=FColor(32,37,38),
         Dark=FColor(62,64,61),Light=FColor(248,250,241),Red=FColor(214,44,30),Gold=FColor(241,186,58);
@@ -523,6 +548,8 @@ struct FTransit
         }
         B.Flush(); B.Moving=false; B.Parent=B.Site->GetRootComponent();
     }
+#include "Access49.inl"
+#include "Service49.inl"
     void Build(FBuilder& B,const FOpening& Cut)
     {
         for(auto& G:Gates)
@@ -542,62 +569,24 @@ struct FTransit
         for(double S:{-1.,1.})
             for(int J=0;J<32;++J)
             {
-                const double X=-7590.+J*497.,Z=X<-2668.?212.:254.;
+                const double X=Lower116::South+195.+J*497.,Z=X<Lower116::Extension?212.:254.;
                 B.Lamp({X,715*S,Z},23,512,J%3?FColor(251,247,233):FColor(245,247,238),160);
             }
         B.Flush();
-        for(int J=0;J<2;++J)
-        {
-            const int Dir=J?-1:1;
-            Consists[J]=Pivot(B,{0.,Dir*365.,0.});
-            Consists[J]->SetRelativeRotation(FRotator(0.,J?180.:0.,0.));
-            B.Moving=true;
-            for(int I=0;I<10;++I)
-            {
-                auto* Body=NewObject<USceneComponent>(B.Site);
-                Body->SetMobility(EComponentMobility::Movable);
-                Body->SetupAttachment(Consists[J]);
-                Body->SetRelativeLocation(FVector((4.5-I)*1560.,0.,0.));
-                Body->RegisterComponent();
-                B.Parent=Body;
-                BuildCar48(B,I,Dir);
-                B.Flush();
-            }
-        }
-        B.Moving=false;
-        B.Parent=B.Site->GetRootComponent();
-        Advance(0,FVector::ZeroVector,false);
+        Street110(B);
+        B.StaticOffset=Line49::Offset()-FVector(Line49::Columbia,0,0);
+        Lower116::Trackway(B);
+        B.Flush(); B.StaticOffset=FVector::ZeroVector;
+        Tunnel49(B);
+        RollingStock(B);
+        Advance(0,FVector::ZeroVector,false,false);
         UE_LOG(LogTemp,Display,TEXT("Station48 cuts=%d,%d,%d,%d,%d lights=%d faces=%d"),
             Cut.Count[0],Cut.Count[1],Cut.Count[2],Cut.Count[3],Cut.Count[4],B.Lamps,B.Triangles);
+        UE_LOG(LogTemp,Display,TEXT("Line49 Cathedral cuts=%d,%d,%d length=%.2fm"),Cut.Count[5],Cut.Count[6],Cut.Count[7],Line49::Length*.01);
     }
-    FVector Advance(double Dt,const FVector& Feet,bool OnFoot)
+    FVector Advance(double Dt,const FVector& Feet,bool OnFoot,bool Wait)
     {
-        Elapsed+=Dt;
-        FVector Mix=FVector::ZeroVector;
-        if(OnFoot&&FMath::Abs(Feet.X-100.)<7990.&&FMath::Abs(Feet.Y)<1980.&&Feet.Z>-100.)
-        {
-            const bool Exit=Feet.X<-4900.&&Feet.Y>1040.;
-            Mix.X=FMath::SmoothStep(0.,271.,(Exit?592.:728.)-Feet.Z);
-        }
-        // A visual service cycle, independent of the accelerated sun clock.
-        // Centre track remains vacant. Reset only beyond the tunnel sightline.
-        for(int J=0;J<2;++J)
-        {
-            const double Phase=FMath::Fmod(Elapsed+(J?44.:10.),72.);
-            const double Dir=J?-1.:1.;
-            const double T=FMath::Clamp(Phase<21.?Phase-21.:Phase>36.?Phase-36.:0.,-21.,21.);
-            const double Along=T*FMath::Abs(T)*47.;
-            const FVector Train(100.+Along*Dir,365.*Dir,0.);
-            if(Consists[J])Consists[J]->SetRelativeLocation(Origin+Train);
-            if(Mix.X>0.)
-            {
-                const double Gap=FMath::Max(FMath::Abs(Feet.X-Train.X)-7740.,0.);
-                const double Near=Mix.X/(1.+FMath::Square(Gap/1500.)+FMath::Square((Feet.Y-Train.Y)/839.)+
-                    FMath::Square(Feet.Z/298.));
-                Mix.Y+=Near*FMath::SmoothStep(0.,13.,FMath::Abs(T));
-                if(T<0.)Mix.Z+=Near*FMath::SmoothStep(0.,1.2,-T)*(1.-FMath::SmoothStep(2.,7.,-T));
-            }
-        }
+        const FVector Mix=Operate(Dt,Feet,OnFoot,Wait);
         const bool Within=OnFoot&&FMath::Abs(Feet.X+5200.)<128.&&Feet.Z<112.;
         if(Within&&Feet.Y>921.&&Feet.Y<1050.)Leaving=true;
         if(!Within||Feet.Y<895.||Feet.Y>1135.)Leaving=false;

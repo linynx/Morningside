@@ -9,6 +9,14 @@
 
 namespace Station48 {struct FTransit;}
 
+struct FRider49
+{
+    bool Active=false,Inside=false,CanWait=false,Through=false,Terminal=false,Holding=false;
+    int32 Stop=-1,Track=-1,Car=-1;
+    double Seconds=0.,Speed=0.,Leaf=0.,LocalX=0.,LocalY=0.,Meters=0.;
+    FVector Ahead=FVector::ZeroVector;
+};
+
 struct FDestination
 {
     FString Name, Building, Level;
@@ -47,6 +55,10 @@ public:
     TSharedPtr<Station48::FTransit> Rail48;
     int32 Metro48=INDEX_NONE;
     FVector RailMix48=FVector::ZeroVector;
+    FVector RailSound49=FVector::ZeroVector;
+    FRider49 Rider49;
+    bool Wait49=false;
+    int32 Metro49=INDEX_NONE;
     void UpdateRail48(double Dt,const FVector& Feet,bool OnFoot);
     UPROPERTY() TObjectPtr<USceneComponent> Hub36;
     int32 Pane36=0,Metal36=0,Gap36=0;
@@ -130,6 +142,9 @@ public:
     FString Survey48;
     TSharedPtr<struct FRailTest48> RailTest48;
     void Observe48(float Dt,int32 Frame);
+    FString RidePath49;
+    TSharedPtr<struct FTripTest49> Trial49;
+    void Prove49(float Dt,int32 Frame);
     void Observe46(int32 Frame);
     FString BenchPath47;
     TSharedPtr<struct FSeatTest47> TestSeat47;

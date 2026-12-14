@@ -7,6 +7,7 @@
 !/uv.lock
 !/Play Hero.command
 !/116 St.command
+!/110 St.command
 !/check_source.py
 !/src/
 /src/*
@@ -186,6 +187,8 @@
 !/output/hero44/type48.py
 !/output/hero44/station_check.py
 !/output/hero44/station48.command
+!/output/hero44/line_check49.py
+!/output/hero44/ride49.command
 !/output/hero44/Studio/
 /output/hero44/Studio/*
 !/output/hero44/Studio/Studio.uproject
@@ -217,6 +220,9 @@
 !/output/station48/
 /output/station48/*
 !/output/station48/index.html
+!/output/rail49/
+/output/rail49/*
+!/output/rail49/index.html
 
 **/.env*
 **/.DS_Store
