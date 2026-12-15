@@ -41,6 +41,11 @@ void ACampusHUD::DrawHUD()
     const bool Large = Player->bShowMap;
     if (!Player->bShowHud && !Large) return;
     const FVector Here = Player->GetActorLocation();
+    if(!Large&&!Player->Classic53&&Player->Mode37)
+    {
+#include "Dash53.inl"
+        return;
+    }
     const auto& Rail=Game->Rider49;
     const bool Subway=Rail.Active&&!Player->bDriving&&!Player->bDrone;
     const double Feet = Here.Z - Player->EyeHeight;

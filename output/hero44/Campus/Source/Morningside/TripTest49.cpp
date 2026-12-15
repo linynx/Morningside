@@ -4,6 +4,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "InputKeyEventArgs.h"
+#include "Components/SkeletalMeshComponent.h"
 
 struct FTripTest49
 {
@@ -41,6 +42,7 @@ void AVisitor::Prove49(float Dt,int32 F)
         T.Done=true;FPlatformMisc::RequestExit(false);
     };
     if(!Game->Rail48||!HeroBody42||!PC)return Finish(TEXT("world"));
+    #include "Run53.inl"
     #include "Drive50.inl"
     if(!GetActorEnableCollision()&&!FParse::Param(FCommandLine::Get(),TEXT("Car52")))return Finish(TEXT("collision"));
     #include "View50.inl"

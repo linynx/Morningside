@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101619">
+<link rel="icon" href="data:,">
+<title>晨边高地 · 驾驶实机图集</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#101619;--paper:#f4f5ef;--mist:#b0bdc2;--line:#324046;--gold:#f8c663;--sea:#85e3ce;--space:clamp(14px,2vw,34px)}
+body{margin:0;background:var(--bg);color:var(--paper);font:1rem/1.55 system-ui,-apple-system,sans-serif}
+h1,h2,p,figure{margin:0}
+a,button,summary{color:inherit;font:inherit;touch-action:manipulation;cursor:pointer}
+a{text-underline-offset:4px}
+button{background:none;border:1px solid var(--line)}
+button:focus-visible,a:focus-visible,summary:focus-visible,#pair:focus-within{outline:3px solid var(--gold);outline-offset:2px}
+[hidden]{display:none!important}
+main{max-width:min(1740px,calc(126svh + 268px));margin:auto;padding:clamp(14px,2.5vh,32px) clamp(18px,3vw,46px)}
+header,.brand,nav,.actions,.pager,.rail,footer,.caption{display:flex;align-items:center}
+header,.actions,.rail,footer{justify-content:space-between}
+header,.brand{gap:16px}
+header{border-bottom:1px solid var(--line);padding-bottom:clamp(14px,2.2vh,32px)}
+.logo{width:64px;color:var(--sea)}
+h1{font-size:clamp(1.4rem,2.1vw,2rem);line-height:1.18;letter-spacing:.02em;font-weight:620}
+.mono,output,kbd{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-variant-numeric:tabular-nums}
+.brand p{color:var(--sea);font-size:.76rem;letter-spacing:.1em;margin-bottom:6px}
+small,.rail,footer,.hint{color:var(--mist);font-size:.89rem}
+details{flex:none;position:relative}
+summary{padding:7px 14px;border:1px solid var(--line);border-radius:6px;font-size:.93rem}
+summary::marker{color:var(--sea)}
+.keys{position:absolute;top:calc(100% + 9px);right:0;background:#1a2226;box-shadow:0 10px 48px #0008;border:1px solid #47535a;border-radius:8px;width:min(326px,calc(100vw - 32px));z-index:5;padding:9px 16px 14px}
+.keys p{display:flex;align-items:center;justify-content:space-between;font-size:.92rem;padding:7px 0;border-bottom:1px solid var(--line)}
+.keys small{display:block;margin-top:12px}
+kbd{color:var(--sea)}
+nav{gap:clamp(16px,2.8vw,46px);padding:0 0 15px}
+nav button{padding:14px 0 12px;color:var(--mist);border:0;border-bottom:2px solid transparent;font-weight:550;white-space:nowrap}
+nav button[aria-pressed=true]{border-color:var(--sea);color:var(--sea)}
+#compare{margin-left:auto;display:flex;align-items:center;gap:8px;color:var(--gold)}
+#compare::before{content:"";width:18px;height:13px;background:linear-gradient(to right,currentColor 41%,transparent 41% 53%,currentColor 53% 61%,transparent 61%);border:1.5px solid;border-radius:3px}
+#compare[aria-pressed=true]{border-color:var(--gold)}
+article{display:grid;grid-template-columns:minmax(0,1fr) clamp(202px,20vw,308px);gap:var(--space)}
+figure{min-width:0}
+#screen{position:relative;aspect-ratio:1.6;background:#060b0d;overflow:hidden;--split:44%;touch-action:pan-y pinch-zoom}
+#screen img,#pair,#pair input{position:absolute;inset:0;width:100%;height:100%;margin:0}
+#screen img{object-fit:contain}
+#pair:focus-within{outline-offset:-3px}
+#pair input{appearance:none;opacity:0;cursor:ew-resize;touch-action:pan-y}
+#pair input::-webkit-slider-thumb{appearance:none;width:1px;height:1px}
+#pair input::-moz-range-thumb{width:1px;height:1px}
+#older{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+.divider{height:100%;position:absolute;left:var(--split);border-left:2px solid white;pointer-events:none;filter:drop-shadow(0 1px 3px #0008)}
+.divider::after{content:"";position:absolute;top:50%;transform:translate(-53%,-50%);background:linear-gradient(90deg,white 39%,var(--bg) 39% 45%,white 45% 55%,var(--bg) 55% 61%,white 61%) center/100% 36% no-repeat white;width:36px;height:36px;border-radius:50%}
+.tag{position:absolute;top:12px;background:#0d1416ed;font-size:.875rem;font-weight:570;padding:4px 10px;border-radius:3px;pointer-events:none}
+#oldTag{left:12px}#newTag{right:12px;color:var(--sea)}
+#note{position:absolute;inset:auto 0 0;text-align:center;padding:10px;background:#111d;color:white;pointer-events:none}
+.actions{gap:12px;padding-top:15px}
+.caption{gap:15px}
+output{font-size:1.02rem;letter-spacing:.02em;color:var(--mist);white-space:nowrap}
+output b{color:var(--sea);font-size:1.27rem;font-weight:500}
+h2{font-size:clamp(1.06rem,1.4vw,1.25rem);line-height:1.45;font-weight:600}
+.hint{margin-top:2px}
+.pager{gap:8px;white-space:nowrap}
+.pager button{font-size:.94rem;border-radius:5px;padding:8px 14px}
+aside{display:flex;flex-direction:column;min-height:0}
+.tray{position:relative;flex:1}
+#strip{position:absolute;inset:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:10px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#56656a transparent}
+#strip button{position:relative;isolation:isolate;min-width:0;min-height:0;width:100%;align-self:start;border:0;padding:0;background:#060b0c;aspect-ratio:1.6;overflow:hidden;border-radius:3px}
+#strip button:focus-visible{outline-offset:-4px}
+#strip img{position:absolute;inset:0;display:block;width:100%;height:100%;opacity:.7;object-fit:cover;z-index:-1}
+#strip span{position:absolute;inset:auto 0 0;text-align:left;background:linear-gradient(transparent,#000c);color:white;text-shadow:0 1px 3px #0009;padding:16px 8px 6px;font-size:.8rem}
+#strip button[aria-pressed=true]::after{content:"";position:absolute;inset:0;border:2px solid var(--sea);border-radius:3px}
+#strip button[aria-pressed=true] img,#strip button:hover img{opacity:1}
+.rail{gap:8px;padding-top:16px;min-height:64px}
+.rail a{color:var(--paper);white-space:nowrap}
+footer{gap:8px 18px;flex-wrap:wrap;margin-top:18px;padding:15px 0 0;border-top:1px solid var(--line)}
+footer .mono{font-size:.8rem;color:var(--sea)}
+@media(hover:hover){nav button:hover,a:hover,summary:hover{color:var(--gold)}.pager button:hover{background:#293439;border-color:var(--mist)}}
+@media(max-width:900px){
+  main{max-width:800px}
+  article{display:block}
+  .tray{flex:auto;margin-top:15px}
+  #strip{display:flex;position:static;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none}
+  #strip button{scroll-snap-align:start;flex:none;width:clamp(108px,19vw,140px)}
+  .rail{min-height:0;padding-top:12px}
+  .pager button{min-height:44px}
+}
+@media(max-width:660px){
+  main{padding:16px}
+  header,.brand{gap:8px}
+  header{padding-bottom:13px}
+  .logo{width:40px}
+  .brand p{font-size:.64rem;letter-spacing:.04em}
+  h1{font-size:1.13rem}
+  summary{font-size:.85rem;padding:8px}
+  nav{gap:clamp(11px,3vw,21px);padding:0 0 10px}
+  nav button{font-size:.9rem;padding:12px 0 10px}
+  #compare::before,#compare span{display:none}
+  #screen{margin-inline:-16px}
+  .actions{padding-top:12px;flex-wrap:wrap;gap:11px}
+  .caption{gap:12px}
+  .pager{width:100%}
+  .pager button{flex:1}
+  footer{margin-top:14px;padding-top:14px}
+}
+@media(max-width:399px){.logo{display:none}nav{gap:0;justify-content:space-between}#compare{margin-left:0}nav button{font-size:.82rem}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 72 58" fill="none" stroke="currentColor" stroke-width="2.7" aria-hidden="true">
+      <path d="M8 48a32 32 0 1 1 56 0" stroke="#557875"/>
+      <path d="M8 48A32 32 0 0 1 36 1.5"/>
+      <path d="m13 45 4-2m-7-12 6 .5m-1-13 5 3M24 10l3 5m9-7v6m13-4-3 5m12 3-5 3m9 10-6 .5m3 13-4-2"/>
+      <path d="m30 38 21-17-13 23Z" fill="#f8c663" stroke="none"/>
+      <circle cx="34" cy="41" r="6" fill="#101619" stroke="#f8c663"/>
+      <path d="M19 55h34" stroke="#557875"/>
+    </svg>
+    <div><p class="mono" lang="en">MORNINGSIDE &nbsp; / &nbsp; 53</p><h1>晨边高地驾驶图集</h1></div>
+  </div>
+  <details>
+    <summary>游戏按键</summary>
+    <div class="keys">
+      <p>上车、停车后下车 <kbd>T</kbd></p>
+      <p>切换车内外视角 <kbd>V</kbd></p>
+      <p>前进、倒车 <kbd>W / S</kbd></p>
+      <p>左转、右转 <kbd>A / D</kbd></p>
+      <p>刹车 <kbd>空格</kbd></p>
+      <p>转头看左右两侧 <kbd>按住 Q / E</kbd></p>
+      <p>查看中控屏 <kbd>车内按住 I</kbd></p>
+      <p>向后看 <kbd>按住 C</kbd></p>
+      <p>鸣笛 <kbd>按住 F</kbd></p>
+      <p>自由观察、回正 <kbd>移动鼠标 / 中键</kbd></p>
+      <p>调整车内视野或跟车距离 <kbd>滚轮</kbd></p>
+      <small>这些按键用于本机游戏。浏览图集时，按左右方向键切换镜头。</small>
+    </div>
+  </details>
+</header>
+<nav aria-label="选择车辆或对比模式">
+  <button data-car="roadster" aria-label="敞篷车 · 白天">敞篷车</button>
+  <button data-car="night" aria-label="敞篷车 · 夜间">夜驾</button>
+  <button data-car="estate">旅行车</button>
+  <button data-car="sport">轿跑</button>
+  <button data-car="suv">SUV</button>
+  <button id="compare" aria-controls="pair" aria-label="敞篷车新旧版本对照"><span>敞篷车</span>新旧对照</button>
+</nav>
+<article aria-label="驾驶实机截图">
+<figure>
+  <div id="screen">
+    <img id="frame" src="roadster/cockpit.png" fetchpriority="high" draggable="false" alt="从敞篷车驾驶座看仪表与街道">
+    <div id="pair" hidden>
+      <img id="older" src="before/cockpit.png" fetchpriority="low" draggable="false" alt="旧版敞篷车驾驶座">
+      <span id="oldTag" class="tag">旧版</span><span id="newTag" class="tag">新版</span>
+      <div class="divider"></div>
+      <input type="range" min="0" max="100" value="44" aria-label="拖动分界线调整旧版画面占比">
+    </div>
+    <p id="note" role="status" hidden></p>
+  </div>
+  <figcaption class="actions">
+    <div class="caption">
+      <output></output>
+      <div><h2 aria-live="polite"></h2><p class="hint"></p></div>
+    </div>
+    <div class="pager"><button id="prev">上一张</button><button id="next">下一张</button></div>
+  </figcaption>
+</figure>
+<aside aria-label="全部镜头">
+  <div class="tray"><div id="strip"></div></div>
+  <div class="rail">
+    <span id="help">左右键切换</span>
+    <a id="oldFull" target="_blank" rel="noopener" hidden>旧版原图</a>
+    <a id="full" target="_blank" rel="noopener">打开原图</a>
+  </div>
+</aside>
+</article>
+<footer>
+  <p>截图取自本机游戏。街景、车辆与驾驶行为均为模拟，与实地有差异。</p>
+  <span class="mono" lang="en">UE 5.8 &nbsp; · &nbsp; 1280 × 800</span>
+</footer>
+<noscript>请启用 JavaScript 查看实机图集。</noscript>
+</main>
+<script>
+const shots=[
+  ["kerb","路边","从路边走向车辆"],
+  ["latch","开门","拉开驾驶侧车门"],
+  ["seat","入座","俯身坐进驾驶座"],
+  ["close","关门","从车内拉回车门"],
+  ["chase","跟车","车尾上方的跟车视角"],
+  ["cockpit","驾驶座","从驾驶座看仪表与街道"],
+  ["shoulder","左顾","转头查看左侧后视镜"],
+  ["mirror","右望","转头查看后视镜"],
+  ["console","中控","低头查看中控地图"],
+  ["forward","前方","视线回到前方街道"],
+  ["rear","后方","观察车后路况"],
+  ["turn","起步","转动方向盘起步"],
+  ["throttle","加速","继续加速向前行驶"],
+  ["brake","制动","踩下刹车减速"],
+  ["parked","停稳","从车外查看停车位置"],
+  ["release","下车","推门离开驾驶座"],
+  ["landing","落地","站到车旁"],
+  ["resume","步行","下车后继续步行"]
+]
+const el=q=>document.querySelector(q)
+const groups=[...document.querySelectorAll("[data-car]")]
+const labels=Object.fromEntries(groups.map(b=>[b.dataset.car,b.getAttribute("aria-label")||b.textContent]))
+const screenBox=el("#screen"),frame=el("#frame"),older=el("#older"),pair=el("#pair"),slider=el("#pair input")
+const strip=el("#strip"),toggle=el("#compare"),guide=el("details")
+const imagePath=(folder,name)=>folder+"/"+name+".png"
+const pad=n=>String(n).padStart(2,"0")
+let car="",position=0,paired=false
+function rebuild(){
+  strip.replaceChildren()
+  shots.forEach(([name,label,title],i)=>{
+    const b=document.createElement("button"),img=new Image(),caption=document.createElement("span")
+    img.alt=""
+    img.loading=i<6?"eager":"lazy"
+    img.decoding="async"
+    img.src=imagePath(car,name)
+    caption.textContent=pad(i+1)+"  "+label
+    b.title=title
+    b.setAttribute("aria-label",pad(i+1)+" "+title)
+    b.onclick=()=>show(car,i,paired)
+    b.append(img,caption)
+    strip.append(b)
+  })
+}
+function centerTile(){
+  const tile=strip.children[position]
+  if(!tile)return
+  const a=tile.getBoundingClientRect(),b=strip.getBoundingClientRect()
+  if(a.top<b.top-1||a.bottom>b.bottom+1)strip.scrollTop+=a.top-b.top+(a.height-b.height)/2
+  if(a.left<b.left-1||a.right>b.right+1)strip.scrollLeft+=a.left-b.left+(a.width-b.width)/2
+}
+function split(){
+  screenBox.style.setProperty("--split",slider.value+"%")
+  const margin=100*72/screenBox.clientWidth
+  el("#oldTag").hidden=slider.valueAsNumber<margin
+  el("#newTag").hidden=slider.valueAsNumber>100-margin
+  slider.setAttribute("aria-valuetext","旧版 "+slider.value+"%，新版 "+(100-slider.value)+"%")
+}
+function refresh(){
+  const ready=img=>img.complete&&img.naturalWidth>0
+  const failed=img=>img.complete&&!img.naturalWidth
+  pair.hidden=!paired||!ready(frame)||!ready(older)
+  const note=el("#note")
+  note.textContent=failed(frame)?"本地未找到画面 · "+frame.getAttribute("src"):paired&&failed(older)?"本地未找到旧版对照图":""
+  note.hidden=!note.textContent
+}
+function show(next,i,compare){
+  position=(i+shots.length)%shots.length
+  paired=compare&&next==="roadster"
+  if(car!==next){
+    car=next
+    rebuild()
+  }
+  const [name,,title]=shots[position]
+  const src=imagePath(car,name)
+  el("h2").textContent=title
+  el(".hint").textContent=paired?"拖动对照敞篷车的相同操作，视角与轨迹可能不同":labels[car]+" · "+(car==="estate"?"西 114 街":"西 113 街")
+  frame.alt=labels[car]+" · "+title
+  if(frame.getAttribute("src")!==src)frame.src=src
+  el("#full").href=src
+  el("#full").textContent=paired?"新版原图":"打开原图"
+  el("#oldFull").hidden=!paired
+  if(paired){
+    older.alt="旧版敞篷车 · "+title
+    older.src=imagePath("before",name)
+    el("#oldFull").href=older.src
+  }
+  refresh()
+  el("output").innerHTML="<b>"+pad(position+1)+"</b> / "+pad(shots.length)
+  groups.forEach(node=>node.setAttribute("aria-pressed",car===node.dataset.car&&!paired))
+  toggle.setAttribute("aria-pressed",paired)
+  el("#help").hidden=paired
+  el("#help").textContent=matchMedia("(pointer: coarse)").matches?"左右轻扫切换":"左右键切换"
+  Array.from(strip.children).forEach((node,k)=>node.setAttribute("aria-pressed",position===k))
+  centerTile()
+  const hash="#"+(paired?"compare":car)+"/"+name
+  if(location.hash!==hash)history.replaceState(null,"",hash)
+}
+function navigate(){
+  const [section,name]=location.hash.slice(1).split("/")
+  const group=groups.some(b=>b.dataset.car===section)?section:"roadster"
+  const target=shots.findIndex(([key])=>key===name)
+  show(group,target<0?shots.findIndex(([key])=>key==="cockpit"):target,section==="compare")
+}
+function move(n){show(car,position+n,paired)}
+groups.forEach(b=>b.onclick=()=>show(b.dataset.car,position,false))
+toggle.onclick=()=>show("roadster",position,!paired)
+slider.oninput=split
+frame.onload=older.onload=frame.onerror=older.onerror=refresh
+el("#prev").onclick=()=>move(-1)
+el("#next").onclick=()=>move(1)
+document.addEventListener("click",e=>{if(!guide.contains(e.target))guide.open=false})
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&guide.open){guide.open=false;el("summary").focus();return}
+  if(e.target===slider||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return
+  if(e.key==="ArrowLeft"||e.key==="ArrowRight"){
+    e.preventDefault()
+    guide.open=false
+    move(e.key==="ArrowLeft"?-1:1)
+  }
+})
+let swipe
+screenBox.addEventListener("touchstart",e=>{
+  swipe=!paired&&e.touches.length===1?e.touches[0]:null
+},{passive:true})
+screenBox.addEventListener("touchend",e=>{
+  if(!swipe||paired)return
+  const t=e.changedTouches[0],dx=t.clientX-swipe.clientX,dy=t.clientY-swipe.clientY
+  if(Math.abs(dx)>Math.max(40,Math.abs(dy)*1.6))move(dx>0?-1:1)
+  swipe=null
+},{passive:true})
+addEventListener("resize",()=>{centerTile();split()})
+addEventListener("hashchange",navigate)
+split()
+navigate()
+</script>
+</body>
+</html>

@@ -176,6 +176,7 @@ if(FParse::Param(FCommandLine::Get(),TEXT("Walk52")))
             if(Stride>21.||T.Worst>22.)return Finish(TEXT("post-exit footing"));
             T.Previous50=Feet;
             if(!Walk(FVector(-16119,T.LastX+160.,Feet.Z)-Line49::World(),177.))return;
+            if(FVector::Dist2D(Hero42->GetActorLocation(),GetActorLocation())>2.)return Finish(TEXT("driver root drift"));
             if(Feet.Y-T.LastX<150.)return Finish(TEXT("post-exit walk"));
             // Face down the street after stepping away. Facing the wall
             // here would pin the follow camera against the parked car.

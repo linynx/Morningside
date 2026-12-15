@@ -122,6 +122,7 @@ void AVisitor::BeginPlay()
 {
     Super::BeginPlay();
     Game = GetWorld()->GetAuthGameMode<ACampusGameMode>();
+    Classic53=FParse::Param(FCommandLine::Get(),TEXT("Classic53"));
     TMap<FName, UMaterialInstanceDynamic*> Palette;
     TInlineComponentArray<UStaticMeshComponent*> Parts(this);
     for (auto* Part : Parts)
@@ -195,6 +196,10 @@ void AVisitor::BeginPlay()
     Target39=Game->Hour39;
     if(!Album39.IsEmpty()){bFirstPerson=true;Run39=false;Visit38(16);}
     Boot42();
+    if(FParse::Param(FCommandLine::Get(),TEXT("CabNight53"))){
+        Game->Hour39=Target39=20.85;Run39=false;
+    }
+    if(FParse::Param(FCommandLine::Get(),TEXT("Curb53")))Begin53();
     if(FParse::Value(FCommandLine::Get(),TEXT("Ride49="),RidePath49)&&!RidePath49.IsEmpty())
     {
         IFileManager::Get().MakeDirectory(*RidePath49,true);
@@ -216,7 +221,7 @@ void AVisitor::BeginPlay()
         bShowHud=false;
     }
 
-    if (!FParse::Param(FCommandLine::Get(),TEXT("nosound")) || !Proof37.IsEmpty() || !Movie38.IsEmpty()) StartAmbience();
+    if (!FParse::Param(FCommandLine::Get(),TEXT("nosound")) || (!RidePath49.IsEmpty()&&FParse::Param(FCommandLine::Get(),TEXT("Audio53"))) || !Proof37.IsEmpty() || !Movie38.IsEmpty()) StartAmbience();
     if (bTesting && Game)
     {
         Game->ValidateScene();
@@ -864,6 +869,10 @@ void AVisitor::Tick(float Dt)
     if(SitStage47)MoveSeat47(Dt);
     Game->UpdateRail48(Dt,GetActorLocation()-FVector(0,0,89.),!bDriving&&!bDrone);
     Step37(Dt);
+    if(!Classic53&&Driver37){
+        Instruments53();
+        Reflect53(Dt);
+    }
     Game->Light39(CineLens38?CineEye38:GetActorLocation());Lights39();
     if (GetActorLocation().Z < -4800) TravelTo(0);
     Animate(Dt);
@@ -1372,7 +1381,7 @@ void AVisitor::Pose37(float Dt)
     Steering37[Bay]->SetRelativeRotation(FQuat(FVector(.946,0.,-.324),D.Steer*8.3));
     Lamps37[Bay]->SetScalarParameterValue(TEXT("Emission"),Brake37 ? 5.5f : .08f+Game->Lit39*1.49f);
     D.Draw(K,K,0.f,Frame,Mode37==2 ? float(1.-Ease37(Clock37/.315)) : 0.f,
-        Seated?bFirstPerson:Cabin37,A->Belt>.5f&&B->Belt>.5f);
+        Seated?(bFirstPerson&&!Rear53):Cabin37,A->Belt>.5f&&B->Belt>.5f);
 }
 
 
@@ -1401,6 +1410,9 @@ FString AVisitor::Label37()const
 
 void AVisitor::Reset37()
 {
+    if(!Classic53&&Driver37)Park53();
+    Glance53=Peeking53=Rear53=Horn53=false;
+    Sight53.Reset();
     int32 Bay=Target37-FirstCar36;
     if(Mode37&&Hinge37.IsValidIndex(Bay))
     {
@@ -1412,6 +1424,7 @@ void AVisitor::Reset37()
     Door37=Clock37=Walk37=Approach37=0.;
     Brake37=Cabin37=false;Blend37=0;BrakePulse37=0.;
     if(Driver37){Driver37->Walk=0.;Driver37->Speed=0.;Driver37->Steer=0.;}
+    if(!Classic53&&Driver37){Instruments53();Reflect53(0.f);}
 }
 
 bool AVisitor::Ground37(FVector& P,AActor* Ignore)const
@@ -1569,7 +1582,7 @@ void AVisitor::Free37()
     Mode37=6;Clock37=0.;Door37=0.;
     Driver37->Walk=0.;Driver37->Speed=0.;Driver37->Anchor=GetActorLocation();
     Hinge37[Target37-FirstCar36]->SetRelativeRotation(FRotator::ZeroRotator);
-    Exits37++;
+    Exits37++;LastExit53=GT37;
     SetView();
     UE_LOG(LogTemp,Display,TEXT("Drive37 landed %s, %.3f deg maximum, pawn collision %d"),*Feet.ToString(),MaxDoor37,int32(GetActorEnableCollision()));
 }
@@ -1608,7 +1621,7 @@ void AVisitor::Step37(float Dt)
                 AnchorDistance37=Left;
                 Motor->StopMovementImmediately();Motor->DisableMovement();
                 Driver37->Capture(Unit->GetActorTransform());
-                Mode37=2;Clock37=0.;Cabin37=false;
+                Mode37=2;Clock37=0.;Cabin37=!Classic53&&PrevView36;
                 SetActorEnableCollision(false);
                 ++Checks37;
                 UE_LOG(LogTemp,Display,TEXT("Drive37 reach %.2f cm walk, %.2f cm clearance, %.2f cm handoff, legs %d"),Walk37,NearGap37,Left,Leg37);
@@ -1638,8 +1651,10 @@ void AVisitor::Step37(float Dt)
             }
             else
             {
+                if(!Classic53)Park53();
                 Mode37=5;Clock37=0.;DriveSpeed=WheelAngle=0.f;
-                Brake37=false;Cabin37=false;
+                Rear53=Glance53=Peeking53=Horn53=false;
+                Brake37=false;Cabin37=!Classic53&&bFirstPerson;
                 UE_LOG(LogTemp,Display,TEXT("Drive37 braking complete, safe standing area %s"),*Stance37.ToString());
             }
         }
@@ -1656,7 +1671,7 @@ void AVisitor::Step37(float Dt)
                 Cars.Swap(0,Target37);Borrowed36=Target37;DriveSpeed=WheelAngle=0.f;
                 Mode37=3;Clock37=0.;bDriving=true;
                 SetActorLocationAndRotation(Unit->GetActorLocation()+FVector(0,0,90),FRotator(0,Unit->GetActorRotation().Yaw,0));
-                bFirstPerson=Cabin37 || PrevView36;
+                bFirstPerson=Cabin37 || (Classic53&&PrevView36);
                 GetController()->SetControlRotation(FRotator(bFirstPerson?-7.:-12.,GetActorRotation().Yaw,0.));
                 SetView();
                 ++Entries37;
@@ -1693,9 +1708,16 @@ void AVisitor::CalcCamera(float Dt,FMinimalViewInfo& OutResult)
         OutResult.FOV=CineLens38;
     }
     if(Game&&StudentIndex<0&&!bDriving)Game->Mirror38(OutResult);
+    if(!Classic53&&Driver37&&StudentIndex<0&&!bDrone&&!bFirstPerson&&!CineLens38&&
+       (Mode37==6||Mode37==1||(!Mode37&&GT37-LastExit53<2.2&&!SitStage47&&Game&&!Game->Rider49.Active)))
+        FootCamera53(OutResult);
     if(!Driver37||!Mode37||!Active37())return;
     const auto Car=Active37()->GetActorTransform();
     const bool Ride=Mode37==3||Mode37==4;
+    if(!Classic53&&Ride){
+        FrameCar53(Dt,OutResult);
+        if(bFirstPerson||Mode37==4||Rear53||Clock37>=1.07||Trip53>.01)return;
+    }
     if(Ride && bFirstPerson)
     {
         auto Aim=GetControlRotation();
@@ -2065,3 +2087,6 @@ void AVisitor::Film38(float Dt,int32 F,APlayerController* PC)
             UE_LOG(LogTemp,Display,TEXT("Glen38 shutter=%d position=%s camera=%s"),K,*GetActorLocation().ToString(),*CineEye38.ToString());
     }
 }
+
+#include "Sight53.inl"
+#include "Mirror53.inl"

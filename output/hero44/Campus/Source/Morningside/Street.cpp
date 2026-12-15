@@ -1227,6 +1227,8 @@ void AVisitor::ToggleTaxi()
     }
 }
 
+#include "Chassis53.inl"
+
 void AVisitor::Drive(APlayerController* PC, float Dt)
 {
     auto* Car = Cars[0].Get();
@@ -1241,6 +1243,11 @@ void AVisitor::Drive(APlayerController* PC, float Dt)
     Brake37=Brake || Throttle*DriveSpeed< -10.;
     const float Steer = Mode37==4 ? 0.f : Axis(EKeys::D, EKeys::A);
     FRotator Heading = Car->GetActorRotation();
+    if(Game->District.Enabled()&&!Classic53&&(Mode37==3||Mode37==4)){
+        Wheels53(Dt,Throttle,Steer,Brake);
+        Pilot53(PC,Dt,DX,DY);
+        return;
+    }
     if (Game->District.Enabled())
     {
         // Integrate about the rear axle in small steps, including at low frame rates.
@@ -1296,3 +1303,5 @@ void AVisitor::Drive(APlayerController* PC, float Dt)
     else Look = FMath::RInterpTo(Look, FRotator(bFirstPerson ? Heading.Pitch-3. : -13., Heading.Yaw, 0), Dt, 4);
     PC->SetControlRotation(Look);
 }
+
+#include "Gauges53.inl"

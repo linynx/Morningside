@@ -36,6 +36,33 @@ uv run --frozen python -B output/hero44/assets.py --check
 
 用 WASD 移动，按住 Shift 跑步。Tab 切换人物近景，V 切换视角，M 打开地图。按 P 到车辆旁，T 上下车，驾驶时用空格刹车。
 
+## 从 114 街上车
+
+[网页试驾](https://morningside-after-rain.linyx1022.chatgpt.site/?view=drive114) · [UE 实机对照](https://morningside-after-rain.linyx1022.chatgpt.site/drive/#compare/cockpit) · [本地完整图集](output/wheel53/index.html)
+
+本机双击 [Drive 114.command](Drive%20114.command)，在蓝色旅行车旁按 T。按 P 也能去西 113 街开敞篷车。两端都支持 W 起步、S 减速至倒车、A / D 转向、空格刹车、V 切换视角、T 停稳后下车。H 可以隐藏界面。
+
+| 操作 | 本机 UE 5.8 | Web 版 |
+| --- | --- | --- |
+| 观察驾驶侧与乘客侧后视镜 | 驾驶座按住 Q / E | 按住 [ 或 ]，或点左镜、右镜 |
+| 观察后方 | 按住 C 切到车外反向视角 | 按住反斜杠或点后视，近看车内镜 |
+| 查看中控 | 按住 I | 按住 I 或点中控。设定路线后优先显示导航，出租车保留收音机 |
+| 鸣笛 | F | K |
+| 转头 | 移动鼠标，中键回正，滚轮调节 | 拖动，松开键或再点一次观察按钮回正 |
+
+网页版用独立的 Three.js 车辆和角色。首页「114 街试驾」从路边坐进蓝色 SUV，原来的百老汇上车点仍可在地图选择。网页的 Q / E 保留转向灯操作。两套车型配置、角色、灯光和物理表现有差异。
+
+本机的[车辆控制](output/hero44/Campus/Source/Morningside/Chassis53.inl)按车轮位置计算内外轮转角、滚动距离、轮胎受力和悬架起伏。六个前进挡和倒挡有独立传动比，当前限速和换挡逻辑下并非所有前进挡都能在这条街用到。驾驶座有[仪表与地图](output/hero44/Campus/Source/Morningside/Gauges53.inl)和[分时更新的三面镜子](output/hero44/Campus/Source/Morningside/Mirror53.inl)。碰撞用近似车身包围体，未模拟车壳变形。转速与载荷驱动合成声，未使用实车录音。仪表、动作和路面均为游戏模拟，夜间前挡风玻璃的反光偏亮。
+
+```sh
+# 在已恢复资源的 Mac 上重跑。可只传 roadster、estate、sport、suv、night、cruise、curb 或 contact
+bash output/hero44/drive53.command
+# 只验证已有捕获、音频和日志
+bash output/hero44/drive53.command --verify-only
+```
+
+巡航测试从路边驶入车道后加速、制动、倒车、离车。另有树池旁受阻后挪车重试、与停放车辆接触后倒车脱离的测试。下车检查覆盖角色根节点、骨盆、碰撞体和渲染状态。图集的旧帧为修复前的本地保留画面，重跑 before 会使用当前版本的通用角色修复和旧驾驶模式。
+
 ## 沿 114 街穿过西奈山医院双连桥
 
 [在线走到 114 街](https://morningside-after-rain.linyx1022.chatgpt.site/?view=sinai) · [UE 同机位对照](https://morningside-after-rain.linyx1022.chatgpt.site/amsterdam/#compare) · [网页版 116 街地铁](https://morningside-after-rain.linyx1022.chatgpt.site/line/)

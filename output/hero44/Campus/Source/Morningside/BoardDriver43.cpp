@@ -240,8 +240,7 @@ void AVisitor::SampleDriver43(int32 A,int32 B,float Blend,const FTransform& Car)
         // The existing boarding code moves the capsule to the hip, then the
         // moving car origin. Neither handoff should move the skinned mesh.
         S.From=Hero42->GetActorTransform();
-        Hero42->GetRootComponent()->SetUsingAbsoluteLocation(true);
-        Hero42->GetRootComponent()->SetUsingAbsoluteRotation(true);
+        Hero42->GetRootComponent()->SetAbsolute(true,true,false);
         Hero42->SetActorTransform(S.From,false,nullptr,ETeleportType::TeleportPhysics);
         S.Active=true;
     }
@@ -268,7 +267,7 @@ bool AVisitor::DriveHero43(UCampusGait* Gait,float Dt)
     if(!Board43||!Gait)return false;
     auto& S=*Board43;
     const bool Rig=S.Active&&Mode37>=2&&Mode37<=5;
-    const bool Eye=Rig&&((Mode37==2||Mode37==5)?Cabin37:bFirstPerson);
+    const bool Eye=Rig&&((Mode37==2||Mode37==5)?Cabin37:(bFirstPerson&&!Rear53));
     if(Eye!=S.HideFace)
     {
         HeroFace42->SetHiddenInGame(Eye,true);
@@ -278,9 +277,10 @@ bool AVisitor::DriveHero43(UCampusGait* Gait,float Dt)
     {
         if(S.Active)
         {
-            Hero42->GetRootComponent()->SetUsingAbsoluteLocation(false);
-            Hero42->GetRootComponent()->SetUsingAbsoluteRotation(false);
+            Hero42->GetRootComponent()->SetAbsolute(false,false,false);
             Hero42->SetActorRelativeTransform(S.Home,false,nullptr,ETeleportType::TeleportPhysics);
+            UE_LOG(LogTemp,Display,TEXT("Driver53 returned root=%.3f"),
+                FVector::Dist(Hero42->GetRootComponent()->GetRelativeLocation(),S.Home.GetLocation()));
             S.Active=false;S.Mode=-1;
             Gait->BoardWeight43=0.f;
             Gait->BoardPose43.Reset();

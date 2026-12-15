@@ -202,6 +202,23 @@ public:
     double Clock37=0.,Walk37=0.,Door37=0.,BrakePulse37=0.,GT37=0.,Approach37=0.;
     double AnchorDistance37=0.,MaxDoor37=0.,NearGap37=0.,FarGap37=0.;
     bool Brake37=false,Cabin37=false,Entering37=true,ExitReady37=false;
+    // Control data shared by the physical chassis, driver, instruments, audio
+    // and camera. Speeds remain in cm/s. Acceleration uses m/s^2, trip uses m.
+    bool Classic53=false,Glance53=false,Rear53=false,Peeking53=false,Horn53=false;
+    double LastExit53=-10.,RPM53=800.,Trip53=0.,Gas53=0.,Force53=0.,Side53=0.;
+    int32 Gear53=1;
+    TSharedPtr<struct FCluster53> Cluster53;
+    TSharedPtr<struct FMirror53> Mirror53;
+    TSharedPtr<struct FChassis53> Chassis53;
+    TSharedPtr<struct FCabSight53> Sight53;
+    void Wheels53(float Dt,float Throttle,float Steer,bool Brake);
+    void Park53();
+    void Instruments53();
+    void Reflect53(float Dt);
+    void Pilot53(APlayerController* PC,float Dt,float DX,float DY);
+    void FrameCar53(float Dt,FMinimalViewInfo& Result);
+    bool FootCamera53(FMinimalViewInfo& Result);
+    void Begin53();
     TSharedPtr<struct FDriver37> Driver37;
     TArray<int32> Body37;
     TArray<USceneComponent*> Hinge37,Steering37;

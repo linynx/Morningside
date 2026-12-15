@@ -21,7 +21,7 @@ void AVisitor::StartAmbience()
         return;
     }
     AtmospherePCM.Append(Header.SampleDataStart,Header.SampleDataSize);
-    if(!Proof37.IsEmpty()||!Movie38.IsEmpty())return;
+    if(!Proof37.IsEmpty()||!Movie38.IsEmpty()||(!RidePath49.IsEmpty()&&FParse::Param(FCommandLine::Get(),TEXT("Audio53"))))return;
     Ambience=NewObject<USoundWaveProcedural>(this);
     Ambience->SetSampleRate(48000);
     Ambience->NumChannels=2;
@@ -235,6 +235,11 @@ struct FMix37
         }
         Previous=Time;
     }
+    // Firing order repeats twice per revolution in a four-stroke inline four.
+    // Integrate frequency at sample rate to avoid steps between physics ticks.
+    double Pedal53=0.,Slip53=0.,Trumpet53=0.,Road53=0.,Cab53=0.;
+    double Target53=0.,Power53=0.,Rub53=0.;
+    bool Close53=false,Beep53=false;
     float Sample(float DesiredMotor,float Speed,bool Brake)
     {
         Random=Random*1664525u+1013904223u;
@@ -253,6 +258,28 @@ struct FMix37
             Out+=T.Gain*Env*(T.Noise?(FMath::Sin(T.Phase)*.20f+1.8f*Hiss+2.4f*Body):FMath::Sin(T.Phase));
         }
         Motor+=(DesiredMotor-Motor)*.00024;
+        if(Target53>0.||Trumpet53>.0001)
+        {
+            const double Hz=FMath::Max(805.,Target53)/30.;
+            RPM+=(Hz+.54*FMath::Sin(EngineClock*5.3)-RPM)*.00135;
+            Swing=FMath::Fmod(Swing+RPM*UE_DOUBLE_TWO_PI/48000.,UE_DOUBLE_TWO_PI);
+            EngineClock+=1./48000.;
+            Pedal53+=(Power53-Pedal53)*.00074;
+            Road53+=(FMath::Clamp(Speed/17.,0.,1.)-Road53)*.00028;
+            Slip53+=(Rub53-Slip53)*.00065;
+            Cab53+=((Close53?1.:0.)-Cab53)*.00046;
+            Trumpet53+=((Beep53?1.:0.)-Trumpet53)*(Beep53?.0041:.00083);
+            const double Block=.55*FMath::Sin(Swing)+.33*FMath::Sin(2.*Swing+.52)
+                +(.145+.14*Pedal53)*FMath::Sin(3.*Swing+1.35)+.08*FMath::Sin(5.*Swing)+Body;
+            const double Tarmac=(.019+.026*Road53)*Body+.011*Hiss;
+            const double Scrub=.065*Hiss+.021*FMath::Sin(EngineClock*4290.+Body);
+            const double Horn=.107*FMath::Sin(EngineClock*UE_DOUBLE_TWO_PI*405.)
+                +.086*FMath::Sin(EngineClock*UE_DOUBLE_TWO_PI*491.)
+                +.027*FMath::Sin(EngineClock*UE_DOUBLE_TWO_PI*810.);
+            Out+=float(Motor*(.94-.31*Cab53)*((.037+.089*Pedal53+.027*Road53)*Block+
+                Road53*(Tarmac+Slip53*Scrub))+Horn*Trumpet53*(1.-.32*Cab53));
+            return Out;
+        }
         Load+=(FMath::Clamp(double(Speed)/6.,0.,1.)-Load)*.00014;
         RPM+=(47.+Load*56.+FMath::Sin(EngineClock*4.)*.8-RPM)*.00027;
         Swing=FMath::Fmod(Swing+RPM*2.*UE_DOUBLE_PI/48000.,2.*UE_DOUBLE_PI);
@@ -272,6 +299,12 @@ void AVisitor::Sound37(bool Capture)
     const float Step=GetCharacterMovement()->IsMovingOnGround()?GetVelocity().Size2D()*.01f:0.f;
     Bus.Events(Mode37,Clock37,Frames/48000.f*Step);
     const bool Moving=Mode37==3||Mode37==4||bDriving;
+    const bool Vehicle53=Moving&&!Classic53&&(Mode37==3||Mode37==4);
+    Bus.Target53=Vehicle53?FMath::Max(805.,RPM53):(Bus.Motor>.001&&!Moving?Bus.Target53:0.);
+    Bus.Power53=Vehicle53?Gas53:0.;
+    Bus.Close53=Vehicle53&&bFirstPerson&&!Rear53;
+    Bus.Beep53=Vehicle53&&Horn53;
+    Bus.Rub53=Vehicle53?FMath::SmoothStep(5.4,9.6,FMath::Sqrt(Side53*Side53+Force53*Force53)):0.;
     const double RiverDistance=FVector::Dist(GetActorLocation(),FVector(-20113.,42773.,-3030.));
     const double Flow=.13/(1.+FMath::Square(RiverDistance/2850.));
     const FVector RailAudio=Game?Game->RailMix48:FVector::ZeroVector;
@@ -304,6 +337,8 @@ void AVisitor::Save37()
     if(!Mix37)return;
     TArray<uint8> Bytes;
     Bytes.Append(reinterpret_cast<const uint8*>(Mix37->Film.GetData()),Mix37->Film.Num()*2);
-    FFileHelper::SaveArrayToFile(Bytes,*((Movie38.IsEmpty()?Proof37:Movie38)/TEXT("drive.pcm")));
+    const FString Folder=(!RidePath49.IsEmpty()&&FParse::Param(FCommandLine::Get(),TEXT("Audio53")))?
+        RidePath49:(Movie38.IsEmpty()?Proof37:Movie38);
+    FFileHelper::SaveArrayToFile(Bytes,*(Folder/TEXT("drive.pcm")));
     UE_LOG(LogTemp,Display,TEXT("Drive37 stereo audio frames %d"),Mix37->Film.Num()/2);
 }

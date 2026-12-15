@@ -246,6 +246,13 @@
 !/output/sinai52/
 /output/sinai52/*
 !/output/sinai52/index.html
+!/Drive 114.command
+!/output/hero44/check53.py
+!/output/hero44/audit53.py
+!/output/hero44/drive53.command
+!/output/wheel53/
+/output/wheel53/*
+!/output/wheel53/index.html
 
 **/.env*
 **/.DS_Store
