@@ -44,6 +44,7 @@ void AVisitor::Prove49(float Dt,int32 F)
     #include "Drive50.inl"
     if(!GetActorEnableCollision())return Finish(TEXT("collision"));
     #include "View50.inl"
+    #include "View51.inl"
     if(Head)
     {
         struct FShot{const TCHAR* Name;FVector At,Look;float Lens;};
@@ -115,6 +116,7 @@ void AVisitor::Prove49(float Dt,int32 F)
     };
     const int Age=F-T.Since;
     #include "Crossing50.inl"
+    #include "Walk51.inl"
     #include "Rest50.inl"
     if(F>13600||Age>4100||P.Z<-570)return Finish(TEXT("bounds"));
     switch(T.Stage)

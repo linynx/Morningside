@@ -57,7 +57,7 @@ def run(label, verify):
     directory, logfile = OUT / label, OUT / (label + ".log")
     if not verify:
         directory.mkdir(parents=True, exist_ok=True)
-        mode = "Survey48" if label == "stairs" else "Ride49"
+        mode = "Survey48" if label in {"stairs", "inside"} else "Ride49"
         env = dict(os.environ, UE_WIDTH=str(width), UE_HEIGHT=str(height), HERO_HOUR="14.67", HERO_START="1")
         with logfile.open("wb") as log:
             subprocess.run([
@@ -72,9 +72,9 @@ def run(label, verify):
     if bad:
         raise ValueError(f"{label} {bad[0]}")
     for check in [
-        r"Broadway50 grade=[1-9]\d+ fronts=794 new=87285",
+        r"Broadway50 grade=[1-9]\d+ fronts=794 new=(?:87285|97823)\b",
         "Signals50 masts=7 luminaire=5 roadway=8 walk=12 cycle=60",
-        "Mall50 upgraded trees=21 crowns=504",
+        r"Mall50 upgraded trees=(?:21 crowns=504|37 crowns=888)\b",
         r"Traffic50 legacy=46 through=46 parked=21 .*road=12738/12738",
         "Broadway50 walkers=20 loops=4 rigs=6",
         expect,

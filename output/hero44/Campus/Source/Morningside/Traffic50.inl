@@ -102,6 +102,7 @@ struct FBroadway50
         UProceduralMeshComponent* Axles[4]={};
         FVector Hubs[4];
         double Phase=0.,Speed=0.,Glow=-1.,Angle=0.;
+        int32 Approach=0;
         bool Brake=false,Committed=false,Held=false;
     };
     // A queue can block a car that was too close to brake on amber.
@@ -118,6 +119,93 @@ struct FBroadway50
     int32 Legacy=0,Parked=0,Tris=0;
     int32 Passed=0,Stopped=0,Released=0;
     bool Trace=false;
+    struct FGate51
+    {
+        int32 Street=0;
+        double Dir=0.,Center=0.,Gap=1.e6;
+        bool Red=false;
+    };
+    // Choose the next line independently for each direction. In particular
+    // a car clearing one junction on amber must not carry that decision
+    // to the next one. Loop cars leave Broadway before reaching W 110.
+    static FGate51 Signal51(FUnit& U,double X,double Dir,double Phase,bool Loop)
+    {
+        FGate51 Gate;
+        if(Dir!=0.)
+        {
+            auto Consider=[&](int St,double Up,double Down)
+            {
+                const double Center=(Dir>0.?Up:Down)-273.*Dir;
+                const double Gap=(Center-X)*Dir;
+                if(Gap>=-.0001&&Gap<Gate.Gap)
+                    Gate={St,Dir,Center,FMath::Max(0.,Gap),false};
+            };
+            if(!Loop)Consider(110,-50600.,-47500.);
+            Consider(116,-1729.,1254.);
+            Consider(117,9430.,11130.);
+        }
+        if(U.Approach!=Gate.Street)
+        {
+            U.Held=U.Committed=false;
+            U.Approach=Gate.Street;
+        }
+        Gate.Red=Gate.Street!=0&&MustStop(Phase,Gate.Gap,U.Speed,U.Committed);
+        return Gate;
+    }
+    // The speed envelope tapers to a standstill on the stop bar or at
+    // the tail of a queue, with acceleration bounded on the restart.
+    static double Move51(double Before,double Free,double Gap,double Step,double& Speed)
+    {
+        const double Wanted=FMath::Min(Free,FMath::Sqrt(Gap*541.));
+        Speed=FMath::Clamp(Wanted,Before-378.*Step,Before+197.*Step);
+        const double Travel=FMath::Min(Gap,Step*(Speed+Before)*.5);
+        if(Travel>=Gap)Speed=0.;
+        return Travel;
+    }
+    void Report51(FUnit& U,const FGate51& Gate,int32 J,double X,double Phase,
+                  double Move,double Speed,bool Loop)
+    {
+        if(!Gate.Street)return;
+        const double Dir=Gate.Dir;
+        auto Event=[&](const TCHAR* Action,double N)
+        {
+            if(Trace)
+            {
+                UE_LOG(LogTemp,Display,TEXT("Traffic51 %s st=%d J=%d S=%.0f N=%.2f phase=%.2f lane=%s"),
+                    Action,Gate.Street,J,Dir,N,Phase,Loop?TEXT("loop"):TEXT("through"));
+            }
+        };
+        if(Speed<.1&&U.Speed>=.1&&Gate.Red&&Gate.Gap-Move<.01&&!U.Held)
+        {
+            U.Held=true;
+            if(Gate.Street==110)
+            {
+                ++Stopped;
+                if(Trace)UE_LOG(LogTemp,Display,TEXT("Traffic50 stop J=%d S=%.0f N=%.2f phase=%.2f"),J,Dir,X+Dir*Move,Phase);
+            }
+            else Event(TEXT("stop"),X+Dir*Move);
+        }
+        if(U.Held&&Speed>.1)
+        {
+            U.Held=false;
+            if(Gate.Street==110)
+            {
+                ++Released;
+                if(Trace)UE_LOG(LogTemp,Display,TEXT("Traffic50 go J=%d S=%.0f N=%.2f phase=%.2f"),J,Dir,X,Phase);
+            }
+            else Event(TEXT("go"),X);
+        }
+        if(Move>Gate.Gap)
+        {
+            if(Gate.Street==110)
+            {
+                ++Passed;
+                if(Trace)UE_LOG(LogTemp,Display,TEXT("Traffic50 pass J=%d S=%.0f phase=%.2f v=%.1f total=%d stopped=%d released=%d"),
+                    J,Dir,Phase,Speed,Passed,Stopped,Released);
+            }
+            else Event(TEXT("pass"),Gate.Center);
+        }
+    }
     // Reuse full-resolution shells close to the eye. Collision and motion
     // always belong to the same low-resolution vehicle, even as LODs switch.
     void DetailCars(const FVector& Eye)

@@ -124,8 +124,16 @@
         "output/hero44/Campus/Content/Broadway50"
       ],
       "count": 2,
-      "bytes": 5251385,
-      "sha256": "0a81ed682a89e8d963afb3fa5a6680a18574464743d522eab7c93b21d390dfc5"
+      "bytes": 5883665,
+      "sha256": "93cfadd73c3c82391ed059fcded080c58196d5cf5ae3aafb32ebf78881cebb25"
+    },
+    "College51": {
+      "paths": [
+        "output/hero44/Campus/Content/College51"
+      ],
+      "count": 1,
+      "bytes": 24718624,
+      "sha256": "06b9dc384f593dbea5bbcbc7c837d96e4d45872f8f23f4747a0aa38c79e48013"
     },
     "editable": {
       "paths": [

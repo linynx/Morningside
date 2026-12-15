@@ -19,7 +19,12 @@ sys.path.insert(0, str(ROOT / "src"))
 from gis import utm, x0, y0, a
 
 OUT = BASE / "Campus/Content/Broadway50"
-PATCH = box(-190, -544, -96, -424).union(box(-164, -424, -118, 56))
+# Stop on the edge of the original campus, never on the flat interpolator
+# inside the campus holes. That interpolation previously covered the two
+# doors of Lerner with a three metre wedge of sloping pavement.
+PATCH = s.union_all([box(-190,-544,-96,-424),box(-164,-424,-118,-162),
+                     box(-164,-162,-122,10),box(-164,10,-120,144),
+                     box(-224,-20,-164,14)])
 # Street crossing stationing. 110 St paint and island noses reference the
 # 2024 OTI image tiles. Elsewhere the prior crossing offsets are conformed
 # to the new curb outlines and should be considered approximate.
@@ -60,9 +65,11 @@ def grade():
     # diagonal, including the change to the 6m southern sampling interval.
     polys=[]
     for n,v in zip(ns[:-1],ns[1:]):
-        if n < -544 or n>=56: continue
+        if n < -544 or n>=144: continue
         for e,u in zip(ew[:-1],ew[1:]):
-            if not (-190<=e<-96 if n<-424 else -164<=e<-118): continue
+            east=-96 if n<-424 else -118 if n<-162 else -122 if n<10 else -120
+            west=-190 if n<-424 else -224 if -20<=n<14 else -164
+            if not west<=e<east: continue
             polys.extend([[(e,n),(u,n),(e,v)],[(u,v),(e,v),(u,n)]])
     cell=s.polygons(np.array(polys))
     assert s.area(cell).sum()==PATCH.area
@@ -88,12 +95,23 @@ def paint():
             if side>0 and j>=5: continue
             e=x+side*(18.25 if not j else 17.52)
             w=1.92 if not j else 1.44
-            for k in range(-6 if not j else -3,7 if not j else 4):
+            count=6 if not j or j==6 else 3
+            for k in range(-count,count+1):
                 n=middle+k*1.1
                 white.append(box(e-w,n-.27,e+w,n+.27))
             for h in (-1.,1.):
-                n=middle+h*(7.65 if not j else 4.62)
+                n=middle+h*(7.65 if not j else 9.72 if j==6 else 4.62)
                 warning.append(box(e-1.1,n-.46,e+1.1,n+.46))
+        if j==6:
+            # Divided cross street at W 116. The mall east of the stop bar
+            # is a pedestrian refuge, not the centre of a through lane.
+            for z in (-3.31,-2.92):
+                yellow.append(box(-224,z-.066,-176.32,z+.066))
+            white.append(box(-161.42,-11.10,-160.95,-4.05))
+            for sgn in (-1,1):
+                y=-3.12+sgn*5.36
+                for e in np.arange(-222.,-163.,9.1):
+                    white.append(box(e,y-.064,e+3.04,y+.064))
         if not j:
             white.extend([box(-163.88,-497.95,-163.44,-491.06),box(-119.56,-490.52,-119.12,-483.39)])
             for e1,e2 in [(-190,-161.91),(-120.82,-96)]:
@@ -102,7 +120,19 @@ def paint():
                 for side in [-1,1]:
                     n=middle+side*5.10
                     white.append(box(e1,n-.064,e2,n+.064))
-    for lo,hi in zip([-544]+[v+4.1 for _,_,v in STOPS],[v-4.1 for _,v,_ in STOPS]+[56]):
+    # W 117 is a pedestrian-only crossing through a continuous island.
+    north=102.94
+    x=-140.07
+    for sign in (-1,1):
+        for k in range(11):
+            e=x+sign*(3.91+1.082*k)
+            white.append(box(e-.27,north-2.31,e+.27,north+2.31))
+        stop=94.30 if sign>0 else 111.30
+        white.append(box(x+sign*8.42-4.96,stop-.24,x+sign*8.42+4.96,stop+.24))
+        for d in (3.21,15.42):
+            e=x+sign*d
+            warning.append(box(e-.43,north-2.1,e+.43,north+2.1))
+    for lo,hi in zip([-544]+[v+4.1 for _,_,v in STOPS]+[112.],[v-4.1 for _,v,_ in STOPS]+[93.6,144.]):
         if hi<=lo: continue
         for sign in (-1,1):
             def bar(offset,a,b,w,arr):
@@ -121,7 +151,7 @@ def mesh():
     lip=r.buffer(.205,quad_segs=3).intersection(walk)
     gutter=r.boundary.intersection(PATCH)
     shrubberies=[]
-    for lo,hi in zip([-560]+[v+6.4 for _,_,v in STOPS],[v-6.4 for _,v,_ in STOPS]+[80]):
+    for lo,hi in zip([-560]+[v+6.4 for _,_,v in STOPS]+[107.9],[v-6.4 for _,v,_ in STOPS]+[98.,145.]):
         if hi<=lo: continue
         shrubberies.append(box(-145.,lo,-136,hi))
     soil=walk.buffer(-.55).intersection(s.union_all(shrubberies)).simplify(.045)

@@ -1,5 +1,5 @@
 // The coordinates in Avenue50.bin are world centimetres. The source
-// terrain consists of grid cells, with nodes on all six patch boundaries.
+// terrain consists of grid cells. All patch boundaries follow grid edges.
 struct FPaving50
 {
     TArray<uint8> Rows;
@@ -17,8 +17,10 @@ struct FPaving50
     }
     bool Inside(FVector P)
     {
-        if(P.X<=-54400.||P.X>=5600.)return false;
-        const bool In=P.X< -42400. ? (P.Y>-19000.&&P.Y< -9600.) : (P.Y>-16400.&&P.Y< -11800.);
+        if(P.X<=-54400.||P.X>=14400.)return false;
+        const double East=P.X< -42400.?-9600.:P.X< -16200.?-11800.:P.X<1000.?-12200.:-12000.;
+        const double West=P.X< -42400.?-19000.:P.X>=-2000.&&P.X<1400.?-22400.:-16400.;
+        const bool In=P.Y>West&&P.Y<East;
         if(In)++Removed;
         return In;
     }

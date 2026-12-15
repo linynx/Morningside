@@ -161,6 +161,9 @@
 !/output/hero44/
 /output/hero44/*
 !/output/hero44/assets.py
+!/output/hero44/campus51.py
+!/output/hero44/check51.py
+!/output/hero44/college51.command
 !/output/hero44/manifest.json
 !/output/hero44/study.py
 !/output/hero44/create.py
@@ -230,6 +233,9 @@
 !/output/broadway50/
 /output/broadway50/*
 !/output/broadway50/index.html
+!/output/college51/
+/output/college51/*
+!/output/college51/index.html
 
 **/.env*
 **/.DS_Store

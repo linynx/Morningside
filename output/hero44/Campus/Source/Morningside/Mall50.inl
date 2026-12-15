@@ -63,7 +63,7 @@ inline void Mall50(FBuilder& B,const FSurveyRoads& R,FGarden46& Canopy,const RVa
     }
     // Stone edging, looped guard, resting place and low plant bands.
     int Borders=0;
-    auto Bed=[&](double Lo,double Hi,bool Full)
+    auto Bed=[&](double Lo,double Hi,bool Full,bool Benches=true)
     {
         const int K=FMath::CeilToInt((Hi-Lo)/123.);
         auto Rail=[&](FVector A,FVector D)
@@ -106,6 +106,7 @@ inline void Mall50(FBuilder& B,const FSurveyRoads& R,FGarden46& Canopy,const RVa
         {
             if(A<-54000.)continue;
             for(int J=0;J<4;++J)Rail(Top(A,-234+117.*J),Top(A,-117.+117.*J));
+            if(!Benches)continue;
             const double S=A==Hi?1.:-1.;
             for(double D:{-1.,1.})
             {
@@ -133,5 +134,7 @@ inline void Mall50(FBuilder& B,const FSurveyRoads& R,FGarden46& Canopy,const RVa
     Bed(-23400.,-18260.,false);
     Bed(-15460.,-10300.,false);
     Bed(-7460.,-2090.,false);
+    Bed(1600.,9760.,true,false);
+    Bed(10820.,14300.,true,false);
     UE_LOG(LogTemp,Display,TEXT("Mall50 upgraded trees=%d crowns=%d edges=%d"),Trees,Clusters,Borders);
 }

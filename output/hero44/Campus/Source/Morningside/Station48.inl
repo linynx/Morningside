@@ -316,13 +316,18 @@ struct FBuilder
 #include "Cabin49.inl"
 #include "Paving50.inl"
 #include "Signals50.inl"
+#include "Signals51.inl"
 #include "Corners50.inl"
+#include "Barnard51.inl"
+#include "WestBank51.inl"
+#include "Portico51.inl"
 #include "Furniture50.inl"
 #include "Mall50.inl"
 
 struct FTransit
 {
     FSignalFaces50 SignalFaces;
+    FSignalFaces50 SignalFaces51;
     USceneComponent* ExitLeaf=nullptr;
     double Open=0.;
     bool Leaving=false;

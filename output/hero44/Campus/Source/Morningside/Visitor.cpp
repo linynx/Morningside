@@ -1024,7 +1024,7 @@ void AVisitor::Exercise(float Dt)
     case 51:
     {
         TestTime=25.5f;
-        Verify(Driver37.IsValid()&&CrowdSize36==(Game->Rail48?45:25),TEXT("textured driver plus sidewalk walkers"));
+        Verify(Driver37.IsValid()&&CrowdSize36==(Game->Rail48?65:25),TEXT("textured driver plus sidewalk walkers"));
         int32 Ready37=0,Access37=0;
         if(FirstCar36>=0)
         for(int32 I=FirstCar36;I<Cars.Num();I++)

@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Morningside · Broadway &amp; W 116 St</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--yellow:#ffcf60}
+body{margin:0 auto;padding:clamp(14px,3vh,30px) clamp(14px,3vw,40px);max-width:1336px;color:#f6f5eb;background:#111617;font:16px/1.45 system-ui,sans-serif}
+header,nav,.tools,footer{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header{padding:14px 0 18px;border-top:5px solid currentColor}
+header strong{background:#ac251e;border-radius:50%;width:46px;height:46px;display:grid;place-items:center;font:750 29px Helvetica,Arial;color:#fff}
+header p,output,.tag{font:14px/1.5 ui-monospace,monospace;letter-spacing:.05em;color:#d0dadc;background:#111617}
+h1,h2,p,figure{margin:0}
+h1{font:700 clamp(20px,3vw,34px)/1.2 Helvetica,Arial;letter-spacing:-.04em}
+h2{font-size:clamp(15px,2vw,18px);font-weight:540}
+button,a{font:inherit;color:inherit}
+a{color:#d0dadc;background:#111617;text-underline-offset:4px}
+button{background:#111617;color:#f6f5eb;border:1px solid #687779;border-radius:5px;padding:7px 14px;cursor:pointer}
+button:focus-visible,a:focus-visible,.compare:focus-within{outline:3px solid var(--yellow);outline-offset:3px}
+.compare:focus-within{outline-offset:-3px}
+button[aria-pressed=true],button:hover{background:#f6f5eb;border-color:#f6f5eb;color:#111617}
+nav{gap:7px;margin-bottom:13px}
+nav button[data-compare]{border-color:var(--yellow);color:var(--yellow)}
+nav button[data-compare]:is([aria-pressed=true],:hover){background:var(--yellow);color:#111617}
+#canvas{display:grid;place-items:center;background:#090e0f}
+#screen{width:min(100%,105.6vh);aspect-ratio:1.6;overflow:hidden;position:relative;--split:44%}
+#frame,#older,.compare,.compare input{position:absolute;inset:0;width:100%;height:100%;margin:0}
+#older{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+.compare input{opacity:0;cursor:ew-resize;touch-action:pan-y}
+#strip button:focus-visible{outline-offset:-4px}
+.divider{height:100%;position:absolute;left:var(--split);border-left:2px solid white;pointer-events:none;filter:drop-shadow(0 1px 3px #0009)}
+.divider:after{content:"↔";position:absolute;top:52%;left:-19px;background:white;color:black;font:22px/36px system-ui;width:36px;text-align:center;border-radius:50%}
+.tag{position:absolute;top:12px;background:#101419;color:#fff;padding:4px 9px;border-radius:3px;pointer-events:none}
+.tag:first-of-type{left:12px}.tag:last-of-type{right:12px}
+.tools{padding:13px 0;gap:10px}
+output{margin-left:auto}
+#strip{display:flex;gap:6px;overflow-x:auto;scrollbar-color:#596365 transparent;padding:2px 0 10px}
+#strip button{border:2px solid transparent;padding:0;display:flex;flex-shrink:0;overflow:hidden}
+#strip img{width:102px;height:64px;object-fit:cover;opacity:.6}
+#strip button[aria-pressed=true]{border-color:var(--yellow);background:#111617;color:#fff}
+#strip button[aria-pressed=true] img,#strip button:hover img{opacity:1}
+.route{font-size:14px;color:#d0dadc;line-height:1.8;margin-left:auto}
+.route b{font-weight:550;color:#f6f5eb}
+.route i{margin:0 5px;color:#ffcf60;font-style:normal}
+footer{margin-top:9px;gap:6px;color:#d0dadc;background:#111617;justify-content:space-between;font-size:14px}
+@media(max-width:690px){
+header{gap:9px;padding:12px 0}header strong{width:35px;height:35px;font-size:23px}
+header p{letter-spacing:0}
+.route{width:100%;font-size:13px!important;margin-left:0!important}
+h2{flex-basis:100%}
+nav{gap:5px}button{padding:6px 9px;font-size:14px}
+#strip img{width:82px;height:52px}
+}
+</style>
+<header><strong>1</strong><div><h1>Broadway &amp; W 116 St</h1><p>116 街 · 哥伦比亚大学站</p></div>
+<div class="route"><b>116 St</b> <i>⇄</i> <b>Cathedral Pkwy · 110 St</b><br>游戏中按 L 到哥大站，沿 Downtown 标识南下</div></header>
+<nav aria-label="分组"></nav>
+<figure>
+<div id="canvas"><div id="screen">
+  <img id="frame" src="views/campus.png" alt="哥大一侧的地铁入口">
+  <div class="compare" hidden>
+    <img id="older" src="before/northwest.png" alt="此前的 116 街西北角">
+    <b class="tag">此前</b><b class="tag">现在</b>
+    <div class="divider"></div>
+    <input type="range" value="44" min="0" max="100" aria-label="左右拖动比较同一机位">
+  </div>
+</div></div>
+<figcaption class="tools"><h2 aria-live="polite"></h2>
+  <output></output><a id="full" href="views/campus.png" target="_blank" rel="noopener">原图</a>
+  <button id="prev" aria-label="上一张">←</button><button id="next" aria-label="下一张">→</button>
+</figcaption>
+</figure>
+<div id="strip" aria-label="画面缩略图"></div>
+<footer><p>UE 实机 · 方向键切换 · 地下空间与灯时含估算</p><a href="../broadway50/index.html">沿 1 号线南下至 110 街 ↗</a></footer>
+<script>
+const sections=[
+ ["校门与站口","views","campus 哥大一侧的地铁入口|barnard 巴纳德学院正门|horizon 俯瞰百老汇与 116 街|metro 巴纳德一侧的地铁入口|station 沿西侧人行道望向 116 街|way Barnard Way 与西 116 街路牌|sidewalk 哥大校门旁的岗亭|gate 从百老汇望向哥大正门|columbia 校门内的 College Walk|cross 116 街东侧的行人信号灯|island 过街安全岛|median 百老汇中央绿带|walker 西侧站口的行人过街"],
+ ["↔ 同机位对照","compare","northwest 西北角的巴纳德宿舍楼|store 哥大书店的玻璃门与雨篷|southwest 西南角的 The Rexor|rexor 百老汇沿街店铺|ice Pret 门前的人行道|brooks 西 116 街北侧的 Brooks Hall|reid 地铁口后方的 Reid Hall|metro 巴纳德一侧的地铁楼梯|station 地铁口与宿舍楼之间的人行道|cross 过街信号与斑马线|median 百老汇中央绿带|horizon 116 街路口全景"],
+ ["116 街站内","inside","steps 从 Broadway 下楼|lower 到达楼梯下端|rotors 入口闸机|mezzanine 横穿百老汇的站厅|wayfinding 上城与下城方向|stairs 走向北行站台|uptown 上城方向|wall 哥大站名牌与蓝色瓷砖饰带|cab 1 号线列车车头|tracks 车厢编号与车门|downtown 下城方向|local 站台北端|express 116 街出口指示牌|south 沿北行站台向南|exit 115 街出口通道|115 115 街单向出口|barnard 从巴纳德一侧回看入口|night 夜间的 116 街入口"],
+ ["地铁往返",".","trip/stairs 从 116 街下楼进站|trip/waiting 在南行站台候车|trip/held 跨上 1 号线，车门保持开启|trip/inside 沿车厢过道向前走|trip/destination 到达 Cathedral Parkway|trip/exit 下车走上 110 街站台|trip/street 从西北口回到百老汇|back/stairs 从街对面下到北行站台|back/inside 登上开往上城的列车|back/destination 列车停靠哥大站|back/clear 跨出车门回到 116 街站台|back/street 走出哥大站"],
+ ["巴纳德与哥大","views","northwest 116 街西北角的红砖宿舍楼|brooks Brooks Hall 的石砌基座|reid 地铁口后方的 Reid Hall|sulzberger 树荫下的 Sulzberger Hall|stand 西 117 街路牌与巴纳德校门|west 隔着中央绿带望向巴纳德学院|portico Barnard Hall 的四柱门廊|earl 百老汇对面的 Earl Hall|steps 通往 Earl Hall 的台阶"],
+ ["街角店铺","views","college 从百老汇东侧望向 116 街|southwest 西南角的 The Rexor|corner 折过街角的 Shake Shack 店面|entry 西 116 街 600 号门廊|rexor 沿百老汇向南的店面|ice Pret 门前的人行道|bus Shake Shack 门前的人行道|shelter M104 南行候车亭|transfer 哥大一侧的 M104 北行候车亭|avenue 从 115 街出口向北看|store 哥大书店的入口|lerner Lerner Gate 内的红砖步道"],
+ ["步行到 117 街","hall","station 从 116 街地铁口出发|northmall 走过百老汇中央绿带|quad 到达巴纳德一侧|reid 经过西侧地铁口|tower 沿红砖楼向北走|iron 走到巴纳德正门|court 走进 Barnard Hall 前院|foot 走到门廊台阶前|landing 登上门廊|leave 沿原路返回校门|barnard 在 117 街等候过街|crossing 穿过路口走向哥大|earl 到达 Earl Hall 一侧|half 沿扶手走上台阶|upper 到达上层平台"],
+ ["经书店回校","shops","lamp 从站口沿百老汇向南|main 经过哥大正门|stop 树荫下的东侧人行道|exit 经过 115 街地铁出口|gates 走近哥大书店|bookstore 书店的玻璃旋转门|lerner 转身走回 Lerner Gate|enter 从侧门进入校园|walk 沿玻璃外墙走上红砖步道"],
+ ["暮色与夜景","views","dusk 暮色中的 116 街|evening 傍晚的巴纳德校门|lamps 西南角的路灯与店面|night 夜色中的哥大正门"]
+]
+const el=q=>document.querySelector(q),all=[],groups=[],tiles=[]
+const frame=el("#frame"),older=el("#older"),compare=el(".compare"),slider=el(".compare input")
+const strip=el("#strip"),heading=el("h2")
+let current=0,visibleGroup=-1
+function button(root,title,action){
+ const b=document.createElement("button")
+ b.type="button";b.title=title;b.setAttribute("aria-label",title);b.onclick=action;root.append(b);return b
+}
+sections.forEach(([name,path,items],group)=>{
+ const first=all.length,paired=path==="compare"
+ const b=button(el("nav"),name,()=>show(first))
+ if(paired)b.dataset.compare=""
+ b.textContent=name
+ groups.push(b)
+ items.split("|").forEach(item=>{
+  const [file,...words]=item.split(" ")
+  const src=(paired?"views":path)+"/"+file+".png"
+  all.push({src,title:words.join(" "),group,before:paired?"before/"+file+".png":""})
+ })
+})
+function buildStrip(group){
+ visibleGroup=group
+ strip.replaceChildren()
+ tiles.length=0
+ all.forEach(({src,title,group:g},i)=>{
+  if(g!==group)return
+  const t=button(strip,title,()=>show(i)),img=new Image()
+  img.alt="";img.src=src;t.append(img);tiles.push({t,i})
+ })
+}
+function updatePair(){
+ const {before,title}=all[current]
+ if(!before||older.getAttribute("src")!==before)return
+ const unavailable=older.complete&&!older.naturalWidth
+ compare.hidden=unavailable
+ heading.textContent=unavailable?title+" · 缺少对照图":title+" · 左右拖动对照"
+}
+older.onload=older.onerror=updatePair
+slider.oninput=()=>el("#screen").style.setProperty("--split",slider.value+"%")
+function show(index){
+ current=(index+all.length)%all.length
+ const {src,title,group,before}=all[current]
+ frame.src=src;frame.alt=title;el("#full").href=src
+ heading.textContent=title
+ compare.hidden=!before
+ if(before){
+  older.alt="此前的"+title;older.src=before
+  updatePair()
+ }
+ el("output").textContent=String(current+1).padStart(2,"0")+" / "+all.length
+ groups.forEach((b,i)=>b.setAttribute("aria-pressed",i===group))
+ if(visibleGroup!==group)buildStrip(group)
+ tiles.forEach(({t,i})=>t.setAttribute("aria-pressed",i===current))
+ const tile=strip.querySelector('[aria-pressed="true"]').getBoundingClientRect()
+ strip.scrollLeft+=tile.left-strip.getBoundingClientRect().left-(strip.clientWidth-tile.width)/2
+}
+el("#prev").onclick=()=>show(current-1)
+el("#next").onclick=()=>show(current+1)
+document.addEventListener("keydown",e=>{
+ if(e.target!==slider&&(e.key==="ArrowLeft"||e.key==="ArrowRight")){
+  e.preventDefault();show(current+(e.key==="ArrowLeft"?-1:1))
+ }
+})
+const start=all.findIndex(({src,before})=>location.hash==="#"+(before?"compare":src.replace(/^\.\//,"").split("/")[0]))
+show(Math.max(0,start))
+</script>
+</html>

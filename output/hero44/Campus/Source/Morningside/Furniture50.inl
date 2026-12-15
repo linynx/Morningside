@@ -1,6 +1,7 @@
 // Local OSM platform points. MTA Manhattan GTFS, stops 403150, 403119
 // and 400598, determines the routes, not the exact pole positions.
-// Only the southbound stop has a shelter roof in the 2017 first returns.
+// At 110 St only the southbound stop has a shelter. At 116 St NYC DOT
+// t4f2-8md7 lists two, MN0346 / 403147 and MN0345 / 403122.
 inline void Furniture50(FBuilder& B,const FSurveyRoads& Roads)
 {
     const FVector Up(0,0,1),North(1,0,0),East(0,1,0);
@@ -52,33 +53,43 @@ inline void Furniture50(FBuilder& B,const FSurveyRoads& Roads)
     // The shelter occupies the mapped waiting point. Its sign is the taller
     // discrete return just off the north-east corner of the roof.
     Post(Foot(-52220.,-15797.),North,TEXT("M104"),TEXT("Midtown"));
-    const FVector H=Foot(-52509.8,-15920.2);
-    auto Pane=[&](FVector P,FVector V,double W)
+    auto Shelter=[&](FVector H,double Sign,const TCHAR* Name)
     {
-        B.Glass49(P-V*W+Up*33.,P-V*W+Up*258.,P+V*W+Up*258.,P+V*W+Up*33.);
-        for(double Z:{32.,113.,121.,258.})
-            B.Box(P+Up*Z,{FMath::Abs(V.X)*W*2.+1.5,FMath::Abs(V.Y)*W*2.+1.5,Z==113.?3.5:1.8},
-                    Z==32.||Z==258.?Silver:Pale,false,1);
+        const FVector Out=East*Sign;
+        auto Pane=[&](FVector P,FVector V,double W)
+        {
+            B.Glass49(P-V*W+Up*33.,P-V*W+Up*258.,P+V*W+Up*258.,P+V*W+Up*33.);
+            for(double Z:{32.,113.,121.,258.})
+                B.Box(P+Up*Z,{FMath::Abs(V.X)*W*2.+1.5,FMath::Abs(V.Y)*W*2.+1.5,Z==113.?3.5:1.8},
+                        Z==32.||Z==258.?Silver:Pale,false,1);
+        };
+        for(double D:{-1.,1.})
+        {
+            for(double K:{-1.,1.})
+                B.Box(H+North*(D*168.)+Out*(K*79.)+Up*129.,{9.,9.,282.},Steel,true,1);
+            Pane(H+North*(D*84.)-Out*79.,North,84.);
+            Pane(H+North*(D*168.),Out,79.);
+            B.Block(H+North*(D*168.)+Up*136.,{6.,159.,246.});
+            B.Box(H+North*(D*168.)+Up*257.,{15.,180.,12.},Silver,false,1);
+            B.Box(H+North*(D*80.)-Out*40.+Up*27.,{9.,39.,46.},Steel,true,1);
+        }
+        B.Box(H+Up*273.,{368.,193.,10.},Steel,true,1);
+        B.Box(H+Up*279.,{360.,186.,3.},Pale,false,2);
+        B.Box(H+Up*267.,{356.,187.,4.},Silver,false,1);
+        B.Box(H+Up*264.+Out*39.,{299.,15.,2.},Paper,false,6);
+        B.Box(H+Up*259.+Out*97.,{310.,4.,22.},Blue,false,1);
+        B.Text(Name,H+Up*259.+Out*100.,North*Sign,Up,12.,Paper,254.,6);
+        B.Block(H-Out*79.+Up*136.,{336.,6.,246.});
+        B.Box(H+Up*49.-Out*42.,{223.,41.,7.},Silver,true,1);
+        for(int J=-16;J<=16;++J)B.Box(H+North*(J*6.5)-Out*42.+Up*53.,{1.2,40.,1.4},Steel,false,1);
     };
-    for(double D:{-1.,1.})
-    {
-        for(double K:{-1.,1.})
-            B.Box(H+North*(D*168.)+East*(K*79.)+Up*129.,{9.,9.,282.},Steel,true,1);
-        Pane(H+North*(D*84.)-East*79.,North,84.);
-        Pane(H+North*(D*168.),East,79.);
-        B.Block(H+North*(D*168.)+Up*136.,{6.,159.,246.});
-        B.Box(H+North*(D*168.)+Up*257.,{15.,180.,12.},Silver,false,1);
-        B.Box(H+North*(D*80.)-East*40.+Up*27.,{9.,39.,46.},Steel,true,1);
-    }
-    B.Box(H+Up*273.,{368.,193.,10.},Steel,true,1);
-    B.Box(H+Up*279.,{360.,186.,3.},Pale,false,2);
-    B.Box(H+Up*267.,{356.,187.,4.},Silver,false,1);
-    B.Box(H+Up*264.+East*39.,{299.,15.,2.},Paper,false,6);
-    B.Box(H+Up*259.+East*97.,{310.,4.,22.},Blue,false,1);
-    B.Text(TEXT("Broadway & W 110 St"),H+Up*259.+East*100.,North,Up,12.,Paper,254.,6);
-    B.Block(H-East*79.+Up*136.,{336.,6.,246.});
-    B.Box(H+Up*49.-East*42.,{223.,41.,7.},Silver,true,1);
-    for(int J=-16;J<=16;++J)B.Box(H+North*(J*6.5)-East*42.+Up*53.,{1.2,40.,1.4},Steel,false,1);
+    Shelter(Foot(-52509.8,-15920.2),1.,TEXT("Broadway & W 110 St"));
+    // DOT coordinates rounded to four decimals. Fit the footprint within
+    // the curb and the through path. Leave the 115 St exit landing free.
+    Post(Foot(-3490.,-15720.),North,TEXT("M104"),TEXT("Midtown"));
+    Post(Foot(-2140.,-12412.),-North,TEXT("M104"),TEXT("West Harlem"));
+    Shelter(Foot(-3796.,-15791.)+Up*7.,1.,TEXT("Broadway & W 116 St"));
+    Shelter(Foot(-2460.,-12360.)+Up*6.,-1.,TEXT("Broadway & W 116 St"));
 
     auto Mail=[&](FVector P,FVector N)
     {

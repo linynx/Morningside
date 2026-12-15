@@ -44,6 +44,8 @@ void ACampusHUD::DrawHUD()
     const auto& Rail=Game->Rider49;
     const bool Subway=Rail.Active&&!Player->bDriving&&!Player->bDrone;
     const double Feet = Here.Z - Player->EyeHeight;
+    const bool Local51=Game->Metro48!=INDEX_NONE&&!Large&&!Subway&&!Player->bDriving&&!Player->bDrone&&
+        Here.X> -10800.&&Here.X<12800.&&Here.Y> -20300.&&Here.Y< -9200.&&Feet> -340.;
     double Range;
     const int32 Near = Game->NearestBuilding(Here, Range);
     const int32 Highlight = Large ? Player->Selected : Near;
@@ -214,12 +216,26 @@ void ACampusHUD::DrawHUD()
         if(!Player->bDriving&&Here.Y>31100.&&Here.Y<53900.&&Here.X>-49000.&&Here.X<56000.)
             Place=Here.Y>42800.&&Here.X>-26600.&&Here.X<-17900.?TEXT("Morningside Pond"):
                 Here.X<-24000.&&Here.X>-27400.?TEXT("West 113th Steps"):TEXT("Morningside Park");
+        if(Local51)
+        {
+            if(Here.X>=9020.&&Here.X<11580.)
+                Place=Here.Y< -16600.?TEXT("Barnard Hall"):Here.Y< -15560.?TEXT("Barnard College"):
+                    Here.Y< -12600.?TEXT("Broadway    /    W 117 St"):TEXT("Earl Hall Gate");
+            else if(Here.X>1060.&&Here.X<4240.&&Here.Y< -15950.)Place=TEXT("Barnard    /    Reid Hall");
+            else if(Here.X>4240.&&Here.X<7350.&&Here.Y< -15560.)Place=TEXT("Barnard    /    Sulzberger");
+            else if(Here.X> -1590.&&Here.X<=1060.)
+                Place=Here.Y> -12200.?TEXT("College Walk"):TEXT("Broadway    /    W 116 St");
+            else if(Here.X> -4220.&&Here.X<= -1590.&&Here.Y< -11980.&&
+                (Here.Y< -15600.||Here.Y> -12530.))Place=TEXT("M104    /    W 116 St");
+            else if(Here.X> -9380.&&Here.X< -8420.&&Here.Y> -12500.)Place=TEXT("Lerner Gate");
+            else if(Here.X<= -9380.&&Here.Y> -12500.&&Here.Y< -11600.)Place=TEXT("Columbia Bookstore");
+        }
         if(Game->Metro48!=INDEX_NONE&&!Player->bDriving&&FMath::Abs(Here.Y+14100)<2020.&&Here.X>-7800.&&Here.X<8000.)
         {
-            if(Feet<-265.)
+            if(Feet<-265.&&Here.X> -6260.)
                 Place=Feet>-570.?TEXT("116 St   /   Mezzanine"):
                     Here.Y>-14100.?TEXT("1   Uptown   /   125 St"):TEXT("1   Downtown   /   110 St");
-            else if(Here.X>1200.&&Here.X<4020.)Place=TEXT("116 St   /   Columbia University");
+            else if(Here.X>1060.&&Here.X<4020.&&Here.Y> -15950.)Place=TEXT("116 St   /   Columbia University");
             else if(Here.X<-4980.&&Here.X>-5980.&&Here.Y>-13000.)Place=TEXT("115 St   /   Exit only");
         }
         if(Game->Metro49!=INDEX_NONE&&FMath::Abs(Here.Y+14210.)<2070.&&FMath::Abs(Here.X-Line49::Cathedral)<4000.)
@@ -249,8 +265,8 @@ void ACampusHUD::DrawHUD()
     // Fixed north-up footprint map, shared by the HUD and directory.
     Box(X, Y, Side, Side, Ink);
     const bool Follow=Game->District.Enabled() && !Large && (Player->bDriving || (Here.X<-19500 && Here.Y>11800) || !Game->MapBounds.IsInside(FVector2D(Here)));
-    const FVector2D Center = Follow ? FVector2D(Here) : Game->MapBounds.GetCenter();
-    const double Unit = (Side - (Large ? 64 : 20)) / (Follow ? ((Here.X<-19500 && Here.Y>11800 && !Player->bDriving)?14600.:32500.) : FMath::Max(1000., Game->MapBounds.GetSize().GetMax()));
+    const FVector2D Center = (Follow||Local51) ? FVector2D(Here) : Game->MapBounds.GetCenter();
+    const double Unit = Local51?Side/9800.:(Side - (Large ? 64 : 20)) / (Follow ? ((Here.X<-19500 && Here.Y>11800 && !Player->bDriving)?14600.:32500.) : FMath::Max(1000., Game->MapBounds.GetSize().GetMax()));
     auto InMap=[&](FVector2D P){ return P.X>=X+3 && P.Y>=Y+3 && P.X<=X+Side-3 && P.Y<=Y+Side-3; };
     auto ProjectPoint = [&](const FVector2D& Point)
     {
@@ -291,7 +307,11 @@ void ACampusHUD::DrawHUD()
         for (int32 K=0, J=V.Num()-1; K < V.Num(); J=K++)
             Segment(ProjectPoint(V[K]), ProjectPoint(V[J]), Focus ? Gold : Muted, Focus ? (Large ? 3 : 2) : (Large ? 1.4f : .75f));
     }
-    if(Game->Metro48!=INDEX_NONE)
+    if(Local51)
+    {
+        #include "StreetMap51.inl"
+    }
+    else if(Game->Metro48!=INDEX_NONE)
     {
         for(const auto Q:{FVector2D(2730.,-14100.),FVector2D(Line49::Cathedral,-14210.)})
         {

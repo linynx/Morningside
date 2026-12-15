@@ -32,9 +32,11 @@ struct FSignalFaces50
     }
 };
 
-inline void Signals50(FBuilder& B,const FSurveyRoads& Roads,ACampusGameMode* Game,FSignalFaces50& Faces)
+template<typename TLayout>
+inline void BuildSignalSet50(FBuilder& B,const FSurveyRoads& Roads,ACampusGameMode* Game,FSignalFaces50& Faces,TLayout Place,bool Campus)
 {
-    const FVector Up(0,0,1),North(1,0,0),East(0,1,0);
+    const FVector Up(0,0,1);
+    int MastCount=0,LampCount=0;
     const FColor Steel(123,130,135),Base(73,81,86),Cap(159,163,162),Bolt(196,195,189);
     const FColor Honey(226,141,22),Sun(249,173,29),Lip(179,104,18),Ink(23,26,28),Shadow(9,12,15);
     const FColor Green(0,88,67),Ivory(246,246,230),White(228,249,255),Orange(255,73,6);
@@ -50,6 +52,7 @@ inline void Signals50(FBuilder& B,const FSurveyRoads& Roads,ACampusGameMode* Gam
     {B.Rod(A,A+N*D,R,C,false,Finish,18);};
     auto Mast=[&](FVector P,double H,bool Minor=false)
     {
+        ++MastCount;
         const double R=Minor?5.5:10.;
         const double W=Minor?31.:47.;
         B.Block(P+Up*108.,{W-5.,W-5.,240.});
@@ -72,6 +75,7 @@ inline void Signals50(FBuilder& B,const FSurveyRoads& Roads,ACampusGameMode* Gam
     // Curved cobra-neck streetlights. Actual night lights use the district pool.
     auto Lamp=[&](FVector P,FVector N,double Reach,double H)
     {
+        ++LampCount;
         FVector Last=P+Up*(H-204.);
         for(int J=1;J<=9;++J)
         {
@@ -102,30 +106,14 @@ inline void Signals50(FBuilder& B,const FSurveyRoads& Roads,ACampusGameMode* Gam
                 Cylinder(P+T*2.7+V*(S*(W*.5-3.)),T,.84,.55,Bolt,1);
         }
     };
-    auto Signs=[&](FVector P,FVector Along,FVector Across,double H)
+    auto Signs=[&](FVector P,FVector Along,FVector Across,double H,
+                   const TCHAR* Street=TEXT("Cathedral Pkwy"),double Width=181.)
     {
         for(double Z:{H-9.,H+9.,H+26.,H+44.})
             Tube(P+Up*Z,P+Up*(Z+3.),13.5,Base);
         Blade(P+Along*78.+Up*H,Across,146.,TEXT("Broadway"));
-        Blade(P+Across*95.+Up*(H+35.),Along,181.,TEXT("Cathedral Pkwy"));
+        Blade(P+Across*((Width+9.)*.5)+Up*(H+35.),Along,Width,Street);
     };
-
-    const FVector NW=Foot(-48233,-15834),NE=Foot(-48234,-12425);
-    const FVector SW=Foot(-50290,-15802),SE=Foot(-49978,-12486);
-    const FVector IslandN=Foot(-48070,-14153),IslandS=Foot(-50065,-14177);
-    const FVector Side=Foot(-49940,-11947);
-    for(const auto& P:{NW,NE,SW,IslandS,Side})Mast(P,822.);
-    Mast(IslandN,614.);
-    Mast(SE,410.,true);
-    Lamp(NW,-North,242.,1026.);
-    Lamp(NE,-East,250.,1021.);
-    Lamp(SW,East,236.,1030.);
-    Lamp(IslandS,North,218.,1022.);
-    Lamp(Side,North,244.,1014.);
-    Signs(NW,-North,East,369.);
-    Signs(NE,-North,-East,364.);
-    Signs(SW,North,East,362.);
-    Signs(SE,North,-East,356.);
 
     struct FUnit{FVector C,N;int Axis;};
     TArray<FUnit> Heads,Peds;
@@ -175,21 +163,12 @@ inline void Signals50(FBuilder& B,const FSurveyRoads& Roads,ACampusGameMode* Gam
         Tube(Mount-Up*12.,Mount-Up*73.,3.,Ink);
         Head(Mount-Up*69.+N*15.,N);
     };
-    Arm(NE,NE-East*638.+Up*561.,-North);
-    Arm(SW,SW+East*643.+Up*570.,North);
-    Arm(IslandN,IslandN+FVector(-473,476,559),-North);
-    Arm(IslandS,IslandS+FVector(511,-408,559),North);
     auto SideHead=[&](FVector P,FVector N,FVector V)
     {
         for(double H:{447.,543.})Tube(P+Up*H,P+Up*H+V*48.,4.,Base);
         Head(P+Up*495.+V*44.+N*18.,N);
     };
-    SideHead(NW,East,-North);
-    SideHead(IslandN,East,-North);
-    SideHead(IslandS,-East,North);
-    SideHead(Side,-East,North);
-
-    // Twelve pedestrian units at the four corners and two safety islands.
+    // One walk head per approach, including the ones on safety islands.
     auto Ped=[&](FVector P,FVector N,FVector V)
     {
         const FVector C=P+Up*266.+V*51.+N*17.;
@@ -219,16 +198,7 @@ inline void Signals50(FBuilder& B,const FSurveyRoads& Roads,ACampusGameMode* Gam
         Plate(Button-V*7.+Up*8.,-V,12.,10.,1.,Ivory);
         Plate(Button-V*7.8+Up*8.,-V,9.,1.,.6,Ink);
     };
-    for(double D:{-1.,1.})
-    {
-        const FVector West=D>0?SW:NW,Right=D>0?SE:NE,Median=D>0?IslandS:IslandN;
-        Ped(West,North*D,-East);
-        Ped(West,East,-North*D);
-        Ped(Right,North*D,East);
-        Ped(Right,-East,-North*D);
-        Ped(Median,-East,-North*D);
-        Ped(Median,East,North*D);
-    }
+    Place(Foot,Mast,Lamp,Signs,Blade,Arm,SideHead,Ped);
     B.Flush();
 
     // The builder supplies vertex colors and the same shader as the station.
@@ -324,5 +294,54 @@ inline void Signals50(FBuilder& B,const FSurveyRoads& Roads,ACampusGameMode* Gam
         }
     }
     Faces.Tick(Game->GetWorld()->GetTimeSeconds());
-    UE_LOG(LogTemp,Display,TEXT("Signals50 masts=7 luminaire=5 roadway=%d walk=%d cycle=60"),Heads.Num(),Peds.Num());
+    if(Campus){
+        UE_LOG(LogTemp,Display,TEXT("Signals51 masts=%d luminaire=%d roadway=%d walk=%d cycle=60"),MastCount,LampCount,Heads.Num(),Peds.Num());
+    }else{
+        UE_LOG(LogTemp,Display,TEXT("Signals50 masts=%d luminaire=%d roadway=%d walk=%d cycle=60"),MastCount,LampCount,Heads.Num(),Peds.Num());
+    }
+}
+
+inline void Signals50(FBuilder& B,const FSurveyRoads& Roads,ACampusGameMode* Game,FSignalFaces50& Faces)
+{
+    auto Place=[](auto Foot,auto Mast,auto Lamp,auto Signs,auto,auto Arm,auto SideHead,auto Ped)
+    {
+        const FVector Up(0,0,1),North(1,0,0),East(0,1,0);
+        const FVector NW=Foot(-48233,-15834),NE=Foot(-48234,-12425);
+        const FVector SW=Foot(-50290,-15802),SE=Foot(-49978,-12486);
+        const FVector IslandN=Foot(-48070,-14153),IslandS=Foot(-50065,-14177);
+        const FVector Side=Foot(-49940,-11947);
+        for(const auto& P:{NW,NE,SW,IslandS,Side})Mast(P,822.);
+        Mast(IslandN,614.);
+        Mast(SE,410.,true);
+        Lamp(NW,-North,242.,1026.);
+        Lamp(NE,-East,250.,1021.);
+        Lamp(SW,East,236.,1030.);
+        Lamp(IslandS,North,218.,1022.);
+        Lamp(Side,North,244.,1014.);
+        Signs(NW,-North,East,369.);
+        Signs(NE,-North,-East,364.);
+        Signs(SW,North,East,362.);
+        Signs(SE,North,-East,356.);
+
+        Arm(NE,NE-East*638.+Up*561.,-North);
+        Arm(SW,SW+East*643.+Up*570.,North);
+        Arm(IslandN,IslandN+FVector(-473,476,559),-North);
+        Arm(IslandS,IslandS+FVector(511,-408,559),North);
+        SideHead(NW,East,-North);
+        SideHead(IslandN,East,-North);
+        SideHead(IslandS,-East,North);
+        SideHead(Side,-East,North);
+
+        for(double D:{-1.,1.})
+        {
+            const FVector West=D>0?SW:NW,Right=D>0?SE:NE,Median=D>0?IslandS:IslandN;
+            Ped(West,North*D,-East);
+            Ped(West,East,-North*D);
+            Ped(Right,North*D,East);
+            Ped(Right,-East,-North*D);
+            Ped(Median,-East,-North*D);
+            Ped(Median,East,North*D);
+        }
+    };
+    BuildSignalSet50(B,Roads,Game,Faces,Place,false);
 }

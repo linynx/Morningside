@@ -70,6 +70,7 @@ void ACampusGameMode::UpdateRail48(double Dt,const FVector& Feet,bool OnFoot)
         RailSound49=Rail48->Noise;
         Rider49=Rail48->Rider;
         Rail48->SignalFaces.Tick(GetWorld()->GetTimeSeconds());
+        Rail48->SignalFaces51.Tick(GetWorld()->GetTimeSeconds());
     }
     Wait49=false;
 }
@@ -307,10 +308,8 @@ bool ACampusGameMode::ImportScene(const FString& File)
 
     // Move the revised meshes into the original document without a second
     // copy of the base scene. Keep both in-situ string buffers alive.
-    TArray<uint8> ExtraBytes39;
-    rapidjson::Document Extras39;
-    FString PatchPath39;
-    if(FParse::Value(FCommandLine::Get(),TEXT("Close39="),PatchPath39)){
+    auto Merge=[&](const FString& PatchPath39,TArray<uint8>& ExtraBytes39,rapidjson::Document& Extras39,const TCHAR* Label)
+    {
         if(!FFileHelper::LoadFileToArray(ExtraBytes39,*PatchPath39))return false;
         ExtraBytes39.Add(0);
         Extras39.ParseInsitu(reinterpret_cast<char*>(ExtraBytes39.GetData()));
@@ -336,9 +335,18 @@ bool ACampusGameMode::ImportScene(const FString& File)
             Merged.PushBack(Entry,Pool);
         }
         Doc["meshes"].Swap(Merged);
-        UE_LOG(LogTemp,Display,TEXT("Close39 removed=%d groups=%u faces=%d solid=%d"),
-            Rejected,Extras39["meshes"].Size(),Total,Solid);
-    }
+        UE_LOG(LogTemp,Display,TEXT("%s removed=%d groups=%u faces=%d solid=%d"),
+            Label,Rejected,Extras39["meshes"].Size(),Total,Solid);
+        return true;
+    };
+    TArray<uint8> ExtraBytes39,ExtraBytes51;
+    rapidjson::Document Extras39,Extras51;
+    FString PatchPath39;
+    if(FParse::Value(FCommandLine::Get(),TEXT("Close39="),PatchPath39)&&
+       !Merge(PatchPath39,ExtraBytes39,Extras39,TEXT("Close39")))return false;
+    const FString GatesPath=FPaths::ProjectContentDir()/TEXT("College51/Gates51.json");
+    if(Doc.HasMember("district")&&FPaths::FileExists(GatesPath)&&
+       !Merge(GatesPath,ExtraBytes51,Extras51,TEXT("Gates51")))return false;
 
     for (const auto& Point : Doc["spawns"].GetArray())
     {
@@ -490,6 +498,7 @@ bool ACampusGameMode::ImportScene(const FString& File)
     Station48::FBuilder Rail(Site,RailMat);
     const bool Subway=RailMat&&Rail.LoadType();
     Station48::FPaving50 Avenue;
+    int NorthFaces=0,SouthFaces=0;
     const bool Broadway=Subway&&Avenue.Load();
     for (const auto& M : Doc["meshes"].GetArray())
     {
@@ -646,8 +655,18 @@ bool ACampusGameMode::ImportScene(const FString& File)
             if(Flip){Swap(B,C);++StringerCount46;}
             if(Grade38&&FSurveyRoads::Park38((A.X+B.X+C.X)/3.,(A.Y+B.Y+C.Y)/3.)){++Retired38;continue;}
             if(Broadway&&Grade38&&Avenue.Inside((A+B+C)/3.))continue;
+            if(Broadway&&ObjectName==TEXT("City • Streets")&&Mat==TEXT("Hedge"))
+            {
+                const FVector Mid51=(A+B+C)/3.;
+                if(Mid51.X> -54400.&&Mid51.X<14400.&&Mid51.Y> -14600.&&Mid51.Y< -13500.)continue;
+            }
             if(Broadway&&ObjectName.StartsWith(TEXT("District • Blocks / "))&&Station48::ReplaceCorner50(A,B,C))
             {++Avenue.Facades;continue;}
+            if(Broadway&&ObjectName.StartsWith(TEXT("District • Blocks / ")))
+            {
+                if(Station48::ReplaceBarnard51(A,B,C)){++NorthFaces;continue;}
+                if(Station48::ReplaceWestBank51(A,B,C)){++SouthFaces;continue;}
+            }
             const FVector Normal = ((C - A) ^ (B - A)).GetSafeNormal();
             if (Normal.IsNearlyZero()) continue;
             const int32 Finish47=FieldLayout.Classify((A+B+C)/3.,Normal);
@@ -791,6 +810,7 @@ bool ACampusGameMode::ImportScene(const FString& File)
     {
         Rail.StaticOffset=-Station48::Origin;
         Station48::Mall50(Rail,District,Garden,Doc["district"],MallSeats50);
+        Station48::Students51::Gate(Rail,District,Garden);
         Station48::Furniture50(Rail,District);
         Rail.Flush();
         Rail.StaticOffset=FVector::ZeroVector;
@@ -863,7 +883,20 @@ bool ACampusGameMode::ImportScene(const FString& File)
             Rail.StaticOffset=-Station48::Origin;
             Station48::Corners50(Rail,District,Materials.FindRef(TEXT("Glass1")).Shader);
             Rail.Flush();
+            auto* ViewGlass=Materials.FindRef(TEXT("Glass1")).Shader;
+            Station48::Students51::Hall(Rail,District,ViewGlass);
+            Station48::Barnard51(Rail,District,ViewGlass);
+            Rail.Flush();
+            Station48::WestBank51(Rail,District,ViewGlass);
+            Rail.Flush();
+            UE_LOG(LogTemp,Display,TEXT("College51 removed north=%d south=%d"),NorthFaces,SouthFaces);
             Station48::Signals50(Rail,District,this,Rail48->SignalFaces);
+            Station48::Signals51(Rail,District,this,Rail48->SignalFaces51);
+            if(Places.IsValidIndex(6)&&Places[6].Name==TEXT("Broadway"))
+            {
+                Places[6].Feet=FVector(4450.,-12260.,District.Height(4450.,-12260.)+9.);
+                Places[6].Yaw=-90.;
+            }
             Rail.Flush();
             Rail.StaticOffset=FVector::ZeroVector;
         }

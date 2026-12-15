@@ -36,19 +36,36 @@ uv run --frozen python -B output/hero44/assets.py --check
 
 用 WASD 移动，按住 Shift 跑步。Tab 切换人物近景，V 切换视角，M 打开地图。按 P 到车辆旁，T 上下车，驾驶时用空格刹车。
 
+## 从 116 街地铁口回校园
+
+双击 [116 St.command](116%20St.command)，或在步行时按 L，来到 Broadway 东侧的哥大站。下楼进站后，按 Downtown 标识走到西侧站台，可以搭 1 号线去 110 街。在[本机实机图集](output/college51/index.html)里可以看站厅、乘车过程和出站后的两条步行路线。选择「同机位对照」可拖动滑杆查看 12 处街景的变化。仓库只保存查看器和生成脚本。
+
+| 出站后的方向 | 走法 |
+| --- | --- |
+| 往北去 Barnard Hall 和 Earl Hall | 在 116 街等过街信号，走到 Broadway 西侧。沿 Reid Hall 北行，进入巴纳德学院正门。回到人行道后，在 117 街过街，沿 Earl Hall Gate 台阶上到哥大校园。 |
+| 往南去书店和 Lerner Gate | 沿 Broadway 东侧经过校门、M104 站牌和 115 街单向出口。书店雨篷北边是 Lerner Gate，可从这里进入校园。 |
+
+站口步行小地图按街区放大，红色 1 标记四个双向入口，EXIT 标出单向出口。WALK、CLEAR 和 WAIT 分别对应游戏里的起步、倒计时和等候阶段。进站到站台后，小地图切到乘车界面。游戏中的信号、等待时间和车流不能用于现实出行。
+
+- [西北角](output/hero44/Campus/Source/Morningside/Barnard51.inl)按[巴纳德学院地图](https://barnard.edu/visit/campus-map)、[宿舍资料](https://barnard.edu/reslife/housing-options/sulz-tower)和 [2017 年激光雷达数据](https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9306/20170504_992232.copc.laz)区分 Brooks、Hewitt、Reid 和 Sulzberger。[正门与 Barnard Hall](output/hero44/Campus/Source/Morningside/Portico51.inl)参考[门前照片](https://www.columbiaspectator.com/news/2026/04/13/barnard-to-implement-new-student-information-system-as-first-step-in-the-bigger-picture-of-institutional-streamlining/)及[历史建筑记录](https://nationalhistoricalregister.com/new-york/manhattan/students-hall-03001150/)。校名门楣、柱头、门窗及前院种植含手工估算。
+- [西南角 The Rexor](output/hero44/Campus/Source/Morningside/WestBank51.inl)参考纽约市地标保护委员会的[街区报告](https://s-media.nyc.gov/agencies/lpc/lp/2584.pdf#page=150)和[临街店面图纸](https://www.nyc.gov/assets/lpc/downloads/pdf/presentation-materials/20170523/600-West-116th-Street.pdf)。东侧将 Earl Hall Gate、[哥大书店](https://lernerhall.columbia.edu/content/buildingdirectory)及 Lerner Gate 的门面带入 UE。店铺陈设和招牌未逐一核实，书店、商铺、宿舍及教学楼的新增立面不提供室内参观。
+- 两个 [M104 候车亭](output/hero44/Campus/Source/Morningside/Furniture50.inl)参考[纽约市交通局候车亭清单](https://data.cityofnewyork.us/Transportation/Bus-Stop-Shelters/t4f2-8md7)中的 MN0345 和 MN0346。经纬度只有四位小数，位置结合路缘宽度调整。公交暂不可乘。116 街与 117 街的过街信号共用游戏时钟，新增 20 名行人复用已有动作和服装。
+- 运行 `bash output/hero44/college51.command` 可生成本版图集和游戏日志，追加 `--verify-only` 可离线复查。可单独运行 `views` 街景、`inside` 站内、`hall` 北行、`shops` 南行、`stairs` 五个开口、`trip` 南下列车、`back` 北上列车以及 `walk` 110 街路口。北行和南行均从站口连续行走。楼梯测试会在每条独立路线起点定位。所有游戏测试关闭声音。
+- 重建入口资源需已有 `output/ue-cathedral36/scene.json`、`output/relief/grade.npy` 及原场景输入。运行 `uv run --frozen python -B output/hero44/campus51.py`。验证本地资源时还可以用 `uv run --frozen python -B output/hero44/assets.py --check --studio` 一并核对角色工程。
+
 ## 在 Broadway 与 110 街路口散步
 
 双击 [110 St.command](110%20St.command) 从 Cathedral Parkway 东北口出发。沿 Westside Market 的果蔬摊往南走，过街到 H Mart，右转穿过 Broadway，走到中央绿带的木椅前按 E 坐下。按 V 切换视角，鼠标环顾，再按 E 站起。走到路西的地铁口，沿人行道往北可以回到哥大。游戏中的行人信号与南北向车流共用一个 60 秒周期。
 
 打开[本地实机图集](output/broadway50/index.html)，在「前后对照」里拖动分隔线，比较同一台相机拍到的两版东北口。图像由本地 UE 渲染，Git 只保存查看器。对照需要保留上版的 `output/rail49/views/cathedral.png`。
 
-- [地面](output/hero44/avenue50.py)覆盖 110 街至 116 街约 33,360 平方米。将[纽约市车行道边界](https://data.cityofnewyork.us/d/i36f-5ih7)叠加到已有地形，按[纽约市 2024 年航拍](https://tiles.arcgis.com/tiles/yG5s3afENB5iO9fj/arcgis/rest/services/NYC_Orthos_2024/MapServer)校正 110 街的过街位置。坡道高度、路面磨损及其余路口的标线含估算。地铁的八处地面开口继续使用原有裁剪和碰撞。
+- [地面](output/hero44/avenue50.py)覆盖 110 街至 117 街一带约 38,492 平方米。将[纽约市车行道边界](https://data.cityofnewyork.us/d/i36f-5ih7)叠加到已有地形，按[纽约市 2024 年航拍](https://tiles.arcgis.com/tiles/yG5s3afENB5iO9fj/arcgis/rest/services/NYC_Orthos_2024/MapServer)校正 110 街的过街位置。坡道高度、路面磨损及其余路口的标线含估算。地铁的八处地面开口继续使用原有裁剪和碰撞。
 - [东北角](output/hero44/Campus/Source/Morningside/Corners50.inl)参考 [PBDW 建筑师项目资料](https://www.pbdw.com/broadway-110)、[楼层与外观说明](https://www.cityrealty.com/nyc/morningside-heights/110-bway-545-west-110th-street/review/31401)和 2017 年点云中的屋顶高度，重建七层基座和后退的四层玻璃外墙。其他三个街角在原有楼体上细化，越过路口后仍有简化街区。[Westside Market](https://wmarketnyc.com/location/2840-broadway/) 和 [H Mart](https://cufo.columbia.edu/news/three-new-retail-tenants-opening-morningside-heights) 等店铺只做临街展示，未核实的室内不开放。
-- [绿带](output/hero44/Campus/Source/Morningside/Mall50.inl)沿用场景树木清单的 21 处树位，参考 [Broadway Mall Association](https://broadwaymall.org/about/) 的街景。花坛边缘、树枝、26 张可坐的木椅和街道家具是游戏布置。[灯杆](output/hero44/Campus/Source/Morningside/Signals50.inl)参考 2017 年点云。灯时、车速和人流由游戏模拟。110 街有 M4、M104 站牌及南行候车亭，公交车尚未运行。新增背景车辆不能接管，仍可使用原有出租车和可驾驶车辆。
+- [绿带](output/hero44/Campus/Source/Morningside/Mall50.inl)沿用场景树木清单的 37 处树位，参考 [Broadway Mall Association](https://broadwaymall.org/about/) 的街景。花坛边缘、树枝、26 张可坐的木椅和街道家具是游戏布置。[灯杆](output/hero44/Campus/Source/Morningside/Signals50.inl)参考 2017 年点云。灯时、车速和人流由游戏模拟。110 街有 M4、M104 站牌及南行候车亭，公交车尚未运行。新增背景车辆不能接管，仍可使用原有出租车和可驾驶车辆。
 
 在有本地资源的 Mac 上运行 `bash output/hero44/broadway50.command` 可重新生成图集并验收街区。传入 `views`、`walk`、`rest`、`down`、`up`、`stairs`、`trip` 或 `back` 可分别检查实拍、四角步行、逐椅坐起、南北驾驶、116 街楼梯和双向列车。加 `--verify-only` 只复查日志和图片。长椅测试逐一定位到椅前，驾驶测试只设置初始车位，步行路线从游戏出生点开始。测试关闭声音。
 
-运行 `uv run --frozen python -B output/hero44/avenue50.py --audit` 可直接读取游戏使用的地面文件，和简化前的市政道路矢量双向采样比对。约 2.41 公里路缘共取 32,309 个样本，最大平面偏差约 3.20 厘米。两者使用相同的坐标转换，这项检查只衡量建模时的转换损失，无法验证现实中的定位、标高或道路变化。
+运行 `uv run --frozen python -B output/hero44/avenue50.py --audit` 可直接读取游戏使用的地面文件，和简化前的市政道路矢量双向采样比对。约 2.90 公里路缘共取 38,328 个样本，最大平面偏差约 3.20 厘米。两者使用相同的坐标转换，这项检查只衡量建模时的转换损失，无法验证现实中的定位、标高或道路变化。
 
 重建地面需在根目录运行 `uv run --frozen python -B output/hero44/avenue50.py`，本地输入为 `output/street-trees/roadbed.geojson.gz` 和 `output/ue-cathedral36/district.dat`。在 Campus 的 UE Python 中运行 [paving50.py](output/hero44/paving50.py) 可重建材质。直接游玩只需要清单中的已生成文件。
 
