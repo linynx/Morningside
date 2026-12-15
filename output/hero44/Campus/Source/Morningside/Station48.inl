@@ -114,6 +114,18 @@ struct FBuilder
     TArray<FLetter> Type;
     bool Moving=false;
     int32 Triangles=0, Lamps=0;
+    // Optional portable scene export. Enabled only for the selected public
+    // street furniture and architecture. No player or third-party assets.
+    TArray<uint8> Survey52;
+    int32 Batch52=-1;
+    void SaveStreet52() const
+    {
+        if(Survey52.IsEmpty())return;
+        const auto Path=FPaths::ProjectSavedDir()/TEXT("Street52.raw");
+        if(!FFileHelper::SaveArrayToFile(Survey52,*Path))
+            { UE_LOG(LogTemp,Error,TEXT("WriteStreet52 failed")); }
+        else { UE_LOG(LogTemp,Display,TEXT("WriteStreet52 faces=%d"),Survey52.Num()/56); }
+    }
     FBuilder(AActor* Owner,UMaterialInterface* M):Site(Owner),Material(M),Parent(Owner->GetRootComponent()){}
     bool LoadType()
     {
@@ -203,6 +215,16 @@ struct FBuilder
         V.UV1=FVector2D(Finish,0);
         const uint32 Base=S.ProcVertexBuffer.Num();
         const FVector* Points[]={&A,&B,&C,D};
+        if(UNLIKELY(Batch52>=0))
+        {
+            const uint8 Header[]={uint8(Batch52),uint8(Id),uint8(Finish),uint8(D?4:3),Tint.R,Tint.G,Tint.B,0};
+            Survey52.Append(Header,8);
+            for(int J=0;J<4;++J)
+            {
+                const FVector3f P(Points[J]?*Points[J]:A);
+                Survey52.Append(reinterpret_cast<const uint8*>(&P),12);
+            }
+        }
         for(int K=0;K<(D?4:3);++K)
         {
             V.Position=*Points[K];
@@ -315,19 +337,24 @@ struct FBuilder
 #include "Tunnel49.inl"
 #include "Cabin49.inl"
 #include "Paving50.inl"
+#include "Ground52.inl"
 #include "Signals50.inl"
 #include "Signals51.inl"
+#include "Signals52.inl"
 #include "Corners50.inl"
 #include "Barnard51.inl"
 #include "WestBank51.inl"
 #include "Portico51.inl"
 #include "Furniture50.inl"
 #include "Mall50.inl"
+#include "Trees52.inl"
+#include "Babcock52.inl"
+#include "South52.inl"
 
 struct FTransit
 {
     FSignalFaces50 SignalFaces;
-    FSignalFaces50 SignalFaces51;
+    FSignalFaces50 SignalFaces51,SignalFaces52;
     USceneComponent* ExitLeaf=nullptr;
     double Open=0.;
     bool Leaving=false;

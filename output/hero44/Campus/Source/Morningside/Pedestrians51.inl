@@ -53,5 +53,24 @@
         }
         return Back?FVector2D(1893.,-28330.)-P:P;
     });
+    if(Game->Hospital52!=INDEX_NONE)
+    {
+        auto Cross52=[&](int People,double N,double West,double East,double Radius)
+        {
+            const double Leg=East-West,Lap=Leg+Radius*UE_DOUBLE_PI;
+            Build51(People,Lap*2.,false,[&](double D){
+                const bool Back=D>=Lap;
+                if(Back)D-=Lap;
+                const double Angle=(D-Leg)/Radius;
+                const FVector2D P=D<Leg?FVector2D(N-Radius,West+D):
+                    FVector2D(N-Radius*FMath::Cos(Angle),East+Radius*FMath::Sin(Angle));
+                return Back?FVector2D(2.*N,West+East)-P:P;
+            });
+        };
+        Cross52(6,-16125.,15190.,20970.,46.);
+        Cross52(5,-17635.,15188.,22172.,33.);
+        Avenue51(3,-21000.,-18170.,14545.,48.);
+        UE_LOG(LogTemp,Display,TEXT("Hospital52 walkers=14 loops=3"));
+    }
     UE_LOG(LogTemp,Display,TEXT("College51 walkers=20 loops=4 crossing=2"));
 }

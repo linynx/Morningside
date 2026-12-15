@@ -33,7 +33,7 @@ struct FSignalFaces50
 };
 
 template<typename TLayout>
-inline void BuildSignalSet50(FBuilder& B,const FSurveyRoads& Roads,ACampusGameMode* Game,FSignalFaces50& Faces,TLayout Place,bool Campus)
+inline void BuildSignalSet50(FBuilder& B,const FSurveyRoads& Roads,ACampusGameMode* Game,FSignalFaces50& Faces,TLayout Place,bool Campus,bool Amsterdam=false)
 {
     const FVector Up(0,0,1);
     int MastCount=0,LampCount=0;
@@ -226,6 +226,7 @@ inline void BuildSignalSet50(FBuilder& B,const FSurveyRoads& Roads,ACampusGameMo
     {
         for(int K=0;K<3;++K)
         {
+            if(B.Batch52>=0)B.Batch52=8+16*Axis+K;
             for(const auto& T:Heads)if(T.Axis==Axis)
             {
                 const auto At=T.C+Up*(34.*(1-K))+T.N*2.35;
@@ -235,6 +236,7 @@ inline void BuildSignalSet50(FBuilder& B,const FSurveyRoads& Roads,ACampusGameMo
         }
         for(int Slot=3;Slot<16;++Slot)
         {
+            if(B.Batch52>=0)B.Batch52=8+16*Axis+Slot;
             for(const auto& T:Peds)if(T.Axis==Axis)
             {
                 const FVector R=T.N^Up,A=T.C+T.N*1.68;
@@ -294,6 +296,7 @@ inline void BuildSignalSet50(FBuilder& B,const FSurveyRoads& Roads,ACampusGameMo
         }
     }
     Faces.Tick(Game->GetWorld()->GetTimeSeconds());
+    if(Amsterdam)return;
     if(Campus){
         UE_LOG(LogTemp,Display,TEXT("Signals51 masts=%d luminaire=%d roadway=%d walk=%d cycle=60"),MastCount,LampCount,Heads.Num(),Peds.Num());
     }else{

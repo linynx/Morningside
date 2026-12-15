@@ -47,6 +47,37 @@ bool FSurveyRoads::Load(const FString& Path)
     return true;
 }
 
+// Reproduce the grid interpolation in avenue52.py. The old deck picked
+// up a raised strip at the intersection. Wheel queries follow the same grade.
+bool FSurveyRoads::Correct114()
+{
+    const int J=Y.IndexOfByKey(-176);
+    if(J<0||J+7>=Y.Num()||Y[J+7]!=-162)return false;
+    for(int T=1;T<7;++T)if(Y[J+T]!=-176+2*T)return false;
+    for(int I=0;I<X.Num();++I)if(X[I]>=124&&X[I]<=170)
+    {
+        const int K=J*X.Num()+I;
+        for(int T=1;T<7;++T)
+            Z[K+T*X.Num()]=((7-T)*int(Z[K])+T*int(Z[K+7*X.Num()]))/7;
+    }
+    TArray<uint8> Raw;
+    if(!FFileHelper::LoadFileToArray(Raw,*(FPaths::ProjectContentDir()/TEXT("Amsterdam52/Grade52.bin")))||
+       Raw.Num()<8||FMemory::Memcmp(Raw.GetData(),"GR52",4))return false;
+    uint32 Count=0;
+    FMemory::Memcpy(&Count,Raw.GetData()+4,4);
+    if(!Count||Count>4000||Raw.Num()!=8+int(Count)*6)return false;
+    for(uint32 K=0;K<Count;++K)
+    {
+        int16 Entry[3];
+        FMemory::Memcpy(Entry,Raw.GetData()+8+6*K,6);
+        const int East=X.IndexOfByKey(Entry[0]),North=Y.IndexOfByKey(Entry[1]);
+        if(East==INDEX_NONE||North==INDEX_NONE||Entry[0]<122||Entry[0]>158||Entry[1]< -162||Entry[1]> -80)return false;
+        Z[North*X.Num()+East]=Entry[2];
+    }
+    UE_LOG(LogTemp,Display,TEXT("Grade52 samples=%u N134=%.1f N128=%.1f"),Count,Height(-13400.,14800.),Height(-12800.,14800.));
+    return true;
+}
+
 double FSurveyRoads::Height(double North,double East) const
 {
     auto Locate=[](const auto& Axis,double V,double& Fraction)

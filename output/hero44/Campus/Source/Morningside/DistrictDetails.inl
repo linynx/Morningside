@@ -8,7 +8,7 @@ bool MallTree50(double N,double E)
         (N>-5200.&&N<14400.&&E>-16000.&&E< -12100.);
 }
 bool AddDistrictDetails(AActor* Site, const RValue& Data, const FSurveyRoads& Roads,
-                        const TMap<FString,FCampusSurface>& Materials,ACampusGameMode* World39,bool Broadway)
+                        const TMap<FString,FCampusSurface>& Materials,ACampusGameMode* World39,bool Broadway,bool Amsterdam52)
 {
     if (!Data.IsObject() || !Data.HasMember("trees") || !Data["trees"].IsArray() ||
         !Data.HasMember("objects") || !Data["objects"].IsArray()) return false;
@@ -81,6 +81,8 @@ bool AddDistrictDetails(AActor* Site, const RValue& Data, const FSurveyRoads& Ro
            (((P.X>=-2300.&&P.X<=1750.)||(P.X>=9650.&&P.X<=10750.))&&
             (Tag==TEXT("street_lamp")||Tag==TEXT("signal"))))continue;
         if(Broadway&&P.X>=-4100.&&P.X<=-1800.&&P.Y>=-16500.&&P.Y<=-12000.&&Tag==TEXT("bus_stop"))continue;
+        if(Amsterdam52&&P.X>=-18200.&&P.X<=-15500.&&P.Y>=11620.&&P.Y<=14900.&&
+           (Tag==TEXT("street_lamp")||Tag==TEXT("signal")))continue;
         if(Tag==TEXT("bench")&&FSurveyRoads::Park38(P.X,P.Y))continue;
         P.Z=Roads.Height(P.X,P.Y);
         const FRotator Rot(0,90.-FMath::RadiansToDegrees(Obj[3].GetDouble()),0);
@@ -144,6 +146,7 @@ bool AddDistrictDetails(AActor* Site, const RValue& Data, const FSurveyRoads& Ro
     {
         const double U=North*100., V=East*100.;
         if(Broadway&&U<14400.&&V<0.)return;
+        if(Amsterdam52&&U>-23600.&&U< -7900.&&V>11800.&&V<15800.)return;
         if (!Roads.Paved(U,V) || !Roads.Paved(U+50.*L,V) || !Roads.Paved(U-50.*L,V)) return;
         const double Front=Roads.Height(U+50.*L,V), Back=Roads.Height(U-50.*L,V);
         const double Left=Roads.Height(U,V-50.*W), Right=Roads.Height(U,V+50.*W);

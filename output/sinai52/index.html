@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0e1517">
+<link rel="icon" href="data:,">
+<title>W 114 St · Mount Sinai Morningside 实机图集</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--paper:#f6f6ed;--muted:#bac8c9;--ink:#0e1517;--hair:#374447;--sun:#f5ce70;--gap:clamp(14px,2vw,30px)}
+body{margin:0;background:var(--ink);color:var(--paper);font:1rem/1.5 system-ui,-apple-system,sans-serif}
+h1,h2,p,figure{margin:0}
+a,button{color:inherit;font:inherit}
+button{cursor:pointer;border:1px solid var(--hair);background:transparent}
+button,a{touch-action:manipulation}
+a{text-underline-offset:4px}
+button:focus-visible,a:focus-visible,#pair:focus-within{outline:3px solid var(--sun);outline-offset:2px}
+button:disabled{cursor:default}
+[hidden]{display:none!important}
+main{max-width:min(1710px,calc(128svh + 300px));margin:auto;padding:clamp(16px,3vh,36px) clamp(16px,3vw,42px)}
+header,.brand,nav,.actions,.bottom,footer,.pager,.location{display:flex;align-items:center}
+header,footer,.actions,.bottom,.pager{justify-content:space-between}
+header,.brand{gap:16px}
+header{padding-bottom:clamp(14px,2.8vh,32px);border-bottom:1px solid var(--hair)}
+.sign{white-space:nowrap;background:#145842;color:white;font:700 clamp(1.3rem,2.3vw,2.25rem)/1.2 Helvetica,Arial,sans-serif;letter-spacing:-.04em;padding:6px 10px;border-radius:6px;box-shadow:inset 0 0 0 2px #145842,inset 0 0 0 3px #e1ece6}
+.sign small{font-size:65%;vertical-align:top;line-height:1.5;letter-spacing:0}
+h1{font:650 clamp(1.3rem,2.4vw,2rem)/1.18 Helvetica,Arial,sans-serif;letter-spacing:-.035em}
+.location,footer{color:var(--muted);font-size:.9rem}
+.location{gap:9px;flex-wrap:wrap;margin-top:3px}
+#play{background:var(--paper);color:var(--ink);padding:9px 18px;border-radius:5px;font-weight:620;text-decoration:none;white-space:nowrap}
+nav{gap:clamp(18px,3vw,40px)}
+nav button{border:0;border-bottom:2px solid transparent;padding:14px 1px 12px;margin-bottom:12px;color:var(--muted);font-weight:530}
+nav button[aria-pressed=true]{border-color:var(--paper);color:var(--paper)}
+nav .pair-toggle{margin-left:auto;display:flex;gap:8px;align-items:center;color:var(--sun)}
+nav .pair-toggle[aria-pressed=true]{color:var(--sun);border-color:var(--sun)}
+.pair-toggle::before{content:"";width:19px;height:13px;border:1.5px solid;border-radius:3px;background:linear-gradient(to right,currentColor 42%,transparent 42%,transparent 54%,currentColor 54%,currentColor 60%,transparent 60%)}
+article{display:grid;grid-template-columns:minmax(0,1fr) clamp(218px,21.5vw,319px);gap:var(--gap)}
+figure{min-width:0}
+#screen{position:relative;aspect-ratio:1.6;overflow:hidden;background:#060b0c;--split:44%;touch-action:pan-y pinch-zoom}
+#screen img,#pair,#pair input{position:absolute;inset:0;width:100%;height:100%;margin:0}
+#screen img{object-fit:contain}
+#pair:focus-within{outline-offset:-3px}
+#pair input{appearance:none;opacity:0;cursor:ew-resize;touch-action:pan-y}
+#pair input::-webkit-slider-thumb{appearance:none;width:1px;height:1px}
+#pair input::-moz-range-thumb{width:1px;height:1px}
+#older{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+.divider{height:100%;position:absolute;left:var(--split);border-left:2px solid white;pointer-events:none;filter:drop-shadow(0 1px 3px #0008)}
+.divider:after{content:"";position:absolute;top:50%;transform:translate(-53%,-50%);background:linear-gradient(90deg,white 39%,var(--ink) 39% 45%,white 45% 55%,var(--ink) 55% 61%,white 61%) center/100% 36% no-repeat white;width:36px;height:36px;border-radius:50%}
+.tag{position:absolute;top:12px;background:#0d1416ee;color:#fff;font-size:.875rem;font-weight:500;padding:4px 10px;border-radius:3px;pointer-events:none}
+.tag:first-of-type{left:12px}.tag:last-of-type{right:12px}
+#note{position:absolute;inset:auto 0 0;text-align:center;padding:10px;background:#111d;color:white;pointer-events:none}
+.actions{gap:16px;padding-top:16px}
+h2{font-size:clamp(1rem,1.4vw,1.2rem);font-weight:580}
+.pager{gap:12px;white-space:nowrap}
+.pager button{font-size:.9375rem;border-radius:5px;padding:7px 13px}
+output{color:var(--muted);font: .875rem/1.4 ui-monospace,monospace;font-variant-numeric:tabular-nums}
+output b{font-weight:500;color:var(--paper)}
+aside{display:flex;flex-direction:column;min-height:0}
+.tray{position:relative;flex:1}
+#strip{position:absolute;inset:0;display:flex;flex-wrap:wrap;align-content:flex-start;gap:9px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#586665 transparent}
+#strip button{position:relative;min-width:0;min-height:0;width:calc((100% - 9px) / 2);align-self:flex-start;border:0;padding:0;background:#060b0c;aspect-ratio:1.6;overflow:hidden;border-radius:3px}
+#strip button:focus-visible{outline-offset:-4px}
+#strip img{position:absolute;inset:0;display:block;width:100%;height:100%;opacity:.66;object-fit:cover}
+#strip button[aria-pressed=true]::after{content:"";position:absolute;inset:0;border:3px solid var(--sun);border-radius:3px}
+#strip button[aria-pressed=true] img,#strip button:hover img{opacity:1}
+.bottom{gap:8px;color:var(--muted);font-size:.9rem;min-height:54px;padding-top:16px}
+.bottom a{color:var(--paper);white-space:nowrap}
+footer{gap:14px 28px;flex-wrap:wrap;padding:18px 0 0;margin-top:22px;border-top:1px solid var(--hair)}
+footer a{color:var(--paper)}
+@media(hover:hover){nav button:hover,a:hover{color:var(--sun)}.pager button:hover{background:#253235;border-color:var(--muted)}#play:hover{background:var(--sun)}}
+@media(max-width:900px){
+  main{max-width:780px}
+  article{display:block}
+  .tray{flex:auto;margin-top:16px}
+  #strip{flex-wrap:nowrap;position:static;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none}
+  #strip button{scroll-snap-align:start;flex:none;width:clamp(94px,18vw,124px)}
+  .bottom{min-height:0}
+  .pager button{min-height:44px}
+}
+@media(max-width:640px){
+  main{padding:16px}
+  header,.brand{gap:12px}
+  header{flex-wrap:wrap;padding-bottom:12px}
+  h1{font-size:clamp(1.07rem,4.5vw,1.4rem)}
+  .sign{font-size:clamp(1.1rem,5.4vw,1.45rem);padding:7px 8px}
+  .location{font-size:.82rem;gap:4px}
+  nav{gap:clamp(12px,5vw,28px)}
+  nav button{font-size:.9375rem;margin-bottom:10px;padding:11px 0 9px}
+  .actions{flex-wrap:wrap;gap:12px;padding-top:12px}
+  .pager{width:100%}
+  #screen{margin-inline:-16px}
+  .bottom{padding-top:12px}
+  footer{margin-top:16px;padding-top:14px}
+  #play{padding:9px 13px;font-size:.9375rem;width:100%;text-align:center}
+}
+@media(max-width:420px){.pair-toggle::before{display:none}.location{font-size:.75rem}header{gap:16px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="brand">
+    <div class="sign" lang="en"><small>W</small> 114 <small>St</small></div>
+    <div><h1 lang="en">Mount Sinai Morningside</h1>
+      <p class="location"><span lang="en">Amsterdam Ave</span><span>·</span><span>UE 5.8 实机图集</span></p>
+    </div>
+  </div>
+  <a id="play" href="/?view=sinai" hidden>前往街区</a>
+</header>
+<nav aria-label="图集">
+  <button data-group="views">街景</button>
+  <button data-group="street">步行</button>
+  <button data-group="drive">驾驶</button>
+  <button class="pair-toggle" aria-controls="pair" aria-pressed="false">同机位对照</button>
+</nav>
+<article>
+<figure>
+  <div id="screen">
+    <img id="frame" fetchpriority="high" draggable="false" alt="">
+    <div id="pair" hidden>
+      <img id="older" draggable="false" alt="">
+      <span class="tag">旧版</span><span class="tag">新版</span>
+      <div class="divider"></div>
+      <input type="range" min="0" max="100" value="44" aria-label="调整新旧版本的分界线">
+    </div>
+    <p id="note" role="status" hidden></p>
+  </div>
+  <figcaption class="actions">
+    <h2 aria-live="polite"></h2>
+    <div class="pager">
+      <button id="prev">上一张</button>
+      <output></output>
+      <button id="next">下一张</button>
+    </div>
+  </figcaption>
+</figure>
+<aside aria-label="更多机位">
+  <div class="tray"><div id="strip"></div></div>
+  <div class="bottom">
+    <span id="hint">左右键切换</span>
+    <a id="full" target="_blank" rel="noopener">查看大图</a>
+  </div>
+</aside>
+</article>
+<footer>
+  <div>
+    <p>图集取自 Unreal Engine 游戏。医院仅开放室外，窗距、灯时与部分标高含估算。</p>
+    <p id="local">在本机双击项目中的 114 St.command 启动。按 T 上下车，空格刹车。</p>
+  </div>
+  <a id="rail" href="../college51/index.html">116 街地铁站图集</a>
+</footer>
+</main>
+<script>
+const sections=[
+ ["街景","views","cross 从阿姆斯特丹大道望向西 114 街|avenue 114 街路牌与转角玻璃立面|sign 医院街角的 1111 号标识|bridge 跨过 114 街的两座连廊|glass 东侧玻璃连廊下的主入口|portal 419 号门楣与玻璃双门|entrance Babcock 楼的临街入口|gap 从连廊下回望西侧路口|clark 街对面的 440 号门诊入口|walk 沿南侧人行道望向连廊|east 从主楼东侧回望街口|side 114 街南侧的沿街立面|end 从街区东端回望双桥|court 小礼拜堂的彩色玻璃窗|amsterdam 面向阿姆斯特丹大道的玻璃立面|west 树池、长椅与沿街雨篷|westwing 顺着坡道向 115 街延伸的西翼|tower 从高处看南北两栋楼之间的连廊|roofs 俯瞰医院街区的屋顶与院落|dusk 傍晚的双桥与路边停车位|night 夜晚的 419 号主入口"],
+ ["步行","street","corner 从医院西侧路口出发|west 向西穿过阿姆斯特丹大道|south 沿西侧斑马线向南过街|across 横穿大道回到医院南侧|clark 沿人行道走向 Clark 楼|clinic 经过 440 号门诊入口|research 沿着南侧建筑继续向东|pavilion 走到礼拜堂一侧|return 折回阿姆斯特丹大道路口|north 穿过 114 街，回到北侧|span 从北侧人行道走向连廊|main 到达 419 号主入口|door 停在医院玻璃门外"],
+ ["驾驶","drive","corner 从 114 街的东北角出发|westbridge 沿北侧人行道走向连廊|entrance 经过主入口，向东找车|sedan 靠近路边停放的蓝色汽车|board 拉开车门坐进驾驶座|rolling 沿 114 街向东起步|blocked 树池旁空间不足，车门保持关闭|exit 向前挪出空间，停稳后开门|standing 走回人行道，继续步行"]
+]
+const el=q=>document.querySelector(q)
+const WEB_EXT="webp"
+const published=/^https?:$/.test(location.protocol) && /\/amsterdam(?:\/index\.html|\/)?$/.test(location.pathname)
+const asset=(folder,name)=>folder+"/"+name+"."+(published?WEB_EXT:"png")
+if(published){
+  el("#play").hidden=false
+  el("#local").hidden=true
+  el("#rail").href="/line/"
+  el("#rail").textContent="去 116 街站乘车"
+}
+const collections=sections.map(([label,path,items])=>({
+  label,path,items:items.split("|").map(item=>{
+    const [name,...words]=item.split(" ")
+    return {name,title:words.join(" "),src:asset(path,name)}
+  })
+}))
+const screenBox=el("#screen"),frame=el("#frame"),older=el("#older"),pair=el("#pair"),slider=el("#pair input")
+const strip=el("#strip"),toggle=el(".pair-toggle"),groups=[...document.querySelectorAll("[data-group]")]
+let active=-1,paired=false
+const selected=collections.map(()=>0)
+function rebuild(group){
+  strip.replaceChildren()
+  collections[group].items.forEach(({title,src},i)=>{
+    const b=document.createElement("button"),img=new Image()
+    img.alt="";img.loading=i<6?"eager":"lazy";img.decoding="async";img.src=src
+    b.title=title;b.setAttribute("aria-label",title)
+    b.onclick=()=>show(group,i,paired)
+    b.append(img);strip.append(b)
+  })
+}
+function centerTile(){
+  const tile=strip.children[selected[active]]
+  if(!tile)return
+  const a=tile.getBoundingClientRect(),b=strip.getBoundingClientRect()
+  if(a.top<b.top-1||a.bottom>b.bottom+1)strip.scrollTop+=(a.top-b.top)+(a.height-b.height)/2
+  if(a.left<b.left-1||a.right>b.right+1)strip.scrollLeft+=(a.left-b.left)+(a.width-b.width)/2
+}
+function split(){
+  screenBox.style.setProperty("--split",slider.value+"%")
+  const margin=100*72/screenBox.clientWidth
+  el(".tag:first-of-type").hidden=slider.valueAsNumber<margin
+  el(".tag:last-of-type").hidden=slider.valueAsNumber>100-margin
+  slider.setAttribute("aria-valuetext","旧版 "+slider.value+"%，新版 "+(100-slider.value)+"%")
+}
+function refresh(){
+  const ready=img=>img.complete&&img.naturalWidth>0
+  const failed=img=>img.complete&&!img.naturalWidth
+  pair.hidden=!paired||!ready(frame)||!ready(older)
+  const note=el("#note")
+  note.textContent=failed(frame)?"未找到画面":paired&&failed(older)?"未找到对照图":""
+  note.hidden=!note.textContent
+}
+function show(group,position,compare){
+  const {items,path}=collections[group]
+  const i=(position+items.length)%items.length
+  const {name,title,src}=items[i]
+  paired=group===0&&compare
+  selected[group]=i
+  if(group!==active){active=group;rebuild(group)}
+  el("h2").textContent=title
+  frame.alt=title
+  if(frame.getAttribute("src")!==src)frame.src=src
+  el("#full").href=src
+  if(paired){
+    older.alt="旧版的同一机位 · "+title
+    older.src=asset("before",name)
+  }
+  refresh()
+  el("output").innerHTML="<b>"+String(i+1).padStart(2,"0")+"</b> / "+String(items.length).padStart(2,"0")
+  groups.forEach((node,k)=>node.setAttribute("aria-pressed",group===k))
+  toggle.setAttribute("aria-pressed",paired)
+  toggle.textContent=group===0?"同机位对照":"街景对照"
+  el("#hint").textContent=paired?"拖动分界线对照":matchMedia("(pointer: coarse)").matches?"左右轻扫切换":"左右键切换"
+  ;[...strip.children].forEach((node,k)=>node.setAttribute("aria-pressed",i===k))
+  centerTile()
+  const hash="#"+(paired?"compare":path)+"/"+name
+  if(location.hash!==hash)history.replaceState(null,"",hash)
+}
+function navigate(){
+  const [section,name]=location.hash.slice(1).split("/")
+  const group=Math.max(0,collections.findIndex(({path})=>path===section))
+  const i=Math.max(0,collections[group].items.findIndex(item=>item.name===name))
+  show(group,i,section==="compare")
+}
+function move(n){show(active,selected[active]+n,paired)}
+groups.forEach((button,i)=>button.onclick=()=>show(i,selected[i],false))
+toggle.onclick=()=>show(0,selected[0],!paired)
+slider.oninput=split
+frame.onload=older.onload=frame.onerror=older.onerror=refresh
+el("#prev").onclick=()=>move(-1)
+el("#next").onclick=()=>move(1)
+document.addEventListener("keydown",e=>{
+  if(e.target===slider||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return
+  if(e.key==="ArrowLeft"||e.key==="ArrowRight"){
+    e.preventDefault()
+    move(e.key==="ArrowLeft"?-1:1)
+  }
+})
+let swipe
+screenBox.addEventListener("touchstart",e=>{
+  swipe=!paired&&e.touches.length===1?e.touches[0]:null
+},{passive:true})
+screenBox.addEventListener("touchend",e=>{
+  if(!swipe||paired)return
+  const t=e.changedTouches[0],dx=t.clientX-swipe.clientX,dy=t.clientY-swipe.clientY
+  if(Math.abs(dx)>Math.max(40,Math.abs(dy)*1.6))move(dx>0?-1:1)
+  swipe=null
+},{passive:true})
+addEventListener("resize",()=>{centerTile();split()})
+addEventListener("hashchange",navigate)
+split()
+navigate()
+</script>
+</body>
+</html>

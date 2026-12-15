@@ -631,6 +631,7 @@ void AVisitor::ReadControls(APlayerController* PC, float Dt)
     const int32 Count = Game->Buildings.Num();
     if (Press(EKeys::H)) bShowHud = !bShowHud;
     if (Press(EKeys::R)) { TravelTo(0); return; }
+    if(Press(EKeys::Semicolon)&&!bDrone&&Game->Hospital52!=INDEX_NONE){TravelTo(Game->Hospital52);return;}
     if(Press(EKeys::L)&&!bDrone&&Game->Metro48!=INDEX_NONE){TravelTo(Game->Metro48);return;}
     if(Press(EKeys::Backslash)&&!bDrone&&Game->Metro49!=INDEX_NONE){TravelTo(Game->Metro49);return;}
     if(!bShowMap&&!bDrone&&Game->Rider49.Active&&(Press(EKeys::E)||Press(EKeys::Q)))
@@ -1024,7 +1025,7 @@ void AVisitor::Exercise(float Dt)
     case 51:
     {
         TestTime=25.5f;
-        Verify(Driver37.IsValid()&&CrowdSize36==(Game->Rail48?65:25),TEXT("textured driver plus sidewalk walkers"));
+        Verify(Driver37.IsValid()&&CrowdSize36==(Game->Hospital52!=INDEX_NONE?79:Game->Rail48?65:25),TEXT("textured driver plus sidewalk walkers"));
         int32 Ready37=0,Access37=0;
         if(FirstCar36>=0)
         for(int32 I=FirstCar36;I<Cars.Num();I++)
@@ -1040,7 +1041,7 @@ void AVisitor::Exercise(float Dt)
             else UE_LOG(LogTemp,Display,TEXT("Drive37 no landing bay %d"),I-FirstCar36);
         }
         UE_LOG(LogTemp,Display,TEXT("Drive37 checked %d curb approaches, %d door sweeps"),Access37,Ready37);
-        Verify(Ready37==18 && Access37>=16,TEXT("bay routes"));
+        Verify(Ready37==(Game->Hospital52!=INDEX_NONE?19:18) && Access37>=(Game->Hospital52!=INDEX_NONE?17:16),TEXT("bay routes"));
         Start37(6);
         break;
     }
@@ -1303,7 +1304,9 @@ void AVisitor::Boot37()
     FString Dir;
     if(!FParse::Value(FCommandLine::Get(),TEXT("Driver37="),Dir))return;
     auto Data=MakeShared<FDriver37>();
-    if(!Data->Init(this,Dir)||Body37.Num()!=18||Steering37.Num()!=18||Hinge37.Num()!=18||Lamps37.Num()!=18)
+    const int32 FleetCount=Cars.Num()-FirstCar36;
+    if(!Data->Init(this,Dir)||FirstCar36<0||FleetCount<18||Body37.Num()!=FleetCount||
+       Steering37.Num()!=FleetCount||Hinge37.Num()!=FleetCount||Lamps37.Num()!=FleetCount)
     {
         TestFailures++;
         UE_LOG(LogTemp,Error,TEXT("Drive37 assets not ready"));return;

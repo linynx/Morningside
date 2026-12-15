@@ -44,6 +44,8 @@ void ACampusHUD::DrawHUD()
     const auto& Rail=Game->Rider49;
     const bool Subway=Rail.Active&&!Player->bDriving&&!Player->bDrone;
     const double Feet = Here.Z - Player->EyeHeight;
+    const bool In114=Game->Hospital52!=INDEX_NONE&&!Large&&!Subway&&!Player->bDriving&&!Player->bDrone&&
+        Here.X> -22000.&&Here.X< -14200.&&Here.Y>10300.&&Here.Y<26100.;
     const bool Local51=Game->Metro48!=INDEX_NONE&&!Large&&!Subway&&!Player->bDriving&&!Player->bDrone&&
         Here.X> -10800.&&Here.X<12800.&&Here.Y> -20300.&&Here.Y< -9200.&&Feet> -340.;
     double Range;
@@ -90,7 +92,7 @@ void ACampusHUD::DrawHUD()
         Label(TEXT("W / S    Building         A / D    Floor         1-9    Landmarks"), X0+728, Y0+643, 17, Paper, 464);
         if(Game->Metro48!=INDEX_NONE)
             Label(TEXT("1 TRAIN     L    Columbia    /    \\    Cathedral Pkwy"), X0+728, Y0+668, 16, Gold, 464);
-        Label(TEXT("Conceptual interiors and estimated elevations."), X0+728, Y0+692, 15, Muted, 464);
+        Label(Game->Hospital52!=INDEX_NONE?TEXT("W 114 ST    Semicolon    Mount Sinai    /    Exterior only"):TEXT("Conceptual interiors and estimated elevations."), X0+728, Y0+692, 15, Muted, 464);
     }
     else
     {
@@ -216,6 +218,8 @@ void ACampusHUD::DrawHUD()
         if(!Player->bDriving&&Here.Y>31100.&&Here.Y<53900.&&Here.X>-49000.&&Here.X<56000.)
             Place=Here.Y>42800.&&Here.X>-26600.&&Here.X<-17900.?TEXT("Morningside Pond"):
                 Here.X<-24000.&&Here.X>-27400.?TEXT("West 113th Steps"):TEXT("Morningside Park");
+        if (Game->Hospital52!=INDEX_NONE&&!Player->bDriving&&Here.X> -18300.&&Here.X< -14600.&&Here.Y>14000.&&Here.Y<21700.)
+            Place=Here.X< -16900.?TEXT("Clark Building    /    W 114 St"):TEXT("Mount Sinai Morningside    /    W 114 St");
         if(Local51)
         {
             if(Here.X>=9020.&&Here.X<11580.)
@@ -265,8 +269,8 @@ void ACampusHUD::DrawHUD()
     // Fixed north-up footprint map, shared by the HUD and directory.
     Box(X, Y, Side, Side, Ink);
     const bool Follow=Game->District.Enabled() && !Large && (Player->bDriving || (Here.X<-19500 && Here.Y>11800) || !Game->MapBounds.IsInside(FVector2D(Here)));
-    const FVector2D Center = (Follow||Local51) ? FVector2D(Here) : Game->MapBounds.GetCenter();
-    const double Unit = Local51?Side/9800.:(Side - (Large ? 64 : 20)) / (Follow ? ((Here.X<-19500 && Here.Y>11800 && !Player->bDriving)?14600.:32500.) : FMath::Max(1000., Game->MapBounds.GetSize().GetMax()));
+    const FVector2D Center = (Follow||Local51||In114) ? FVector2D(Here) : Game->MapBounds.GetCenter();
+    const double Unit = In114?Side/10300.:Local51?Side/9800.:(Side - (Large ? 64 : 20)) / (Follow ? ((Here.X<-19500 && Here.Y>11800 && !Player->bDriving)?14600.:32500.) : FMath::Max(1000., Game->MapBounds.GetSize().GetMax()));
     auto InMap=[&](FVector2D P){ return P.X>=X+3 && P.Y>=Y+3 && P.X<=X+Side-3 && P.Y<=Y+Side-3; };
     auto ProjectPoint = [&](const FVector2D& Point)
     {
@@ -307,7 +311,11 @@ void ACampusHUD::DrawHUD()
         for (int32 K=0, J=V.Num()-1; K < V.Num(); J=K++)
             Segment(ProjectPoint(V[K]), ProjectPoint(V[J]), Focus ? Gold : Muted, Focus ? (Large ? 3 : 2) : (Large ? 1.4f : .75f));
     }
-    if(Local51)
+    if(In114)
+    {
+        #include "StreetMap52.inl"
+    }
+    else if(Local51)
     {
         #include "StreetMap51.inl"
     }
@@ -340,7 +348,7 @@ void ACampusHUD::DrawHUD()
             }
         }
     }
-    if(!Large && !Player->bDriving && Here.X<-19500 && Here.X>-34100 && Here.Y>11800 && Here.Y<35000)
+    if(!In114 && !Large && !Player->bDriving && Here.X<-19500 && Here.X>-34100 && Here.Y>11800 && Here.Y<35000)
     {
         const auto Path=Player->SurveyWalk36();
         for(int32 K=1;K<Path.Num();++K)

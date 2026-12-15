@@ -7,6 +7,7 @@
 struct FSurveyRoads
 {
     bool Load(const FString& Path);
+    bool Correct114();
     bool Enabled() const { return !Mask.IsEmpty(); }
     double Height(double North, double East) const;
     bool Paved(double North, double East) const;

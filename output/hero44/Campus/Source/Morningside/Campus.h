@@ -60,6 +60,7 @@ public:
     FRider49 Rider49;
     bool Wait49=false;
     int32 Metro49=INDEX_NONE;
+    int32 Hospital52=INDEX_NONE;
     void UpdateRail48(double Dt,const FVector& Feet,bool OnFoot);
     UPROPERTY() TObjectPtr<USceneComponent> Hub36;
     int32 Pane36=0,Metal36=0,Gap36=0;
@@ -188,6 +189,11 @@ public:
     bool NearTaxi() const;
     int32 Near36() const;
     int32 FirstCar36=INDEX_NONE,Borrowed36=INDEX_NONE;
+    const AActor* Curb52()const
+    {
+        if(FirstCar36<0||!Cars.IsValidIndex(FirstCar36+18))return nullptr;
+        return Cars[Borrowed36==FirstCar36+18?0:FirstCar36+18].Get();
+    }
     bool PrevView36=false;
     TArray<USceneComponent*> Wheels36;
     virtual void CalcCamera(float DeltaTime,FMinimalViewInfo& OutResult) override;

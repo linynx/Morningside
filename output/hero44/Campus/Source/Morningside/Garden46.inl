@@ -1,5 +1,5 @@
 // Included by Campus.cpp beside the RapidJSON helpers. Reuse the measured
-// branch endpoints. Neither a tree position nor a collision index is edited.
+// branch endpoints. Street-tree corrections move each complete plant as a unit.
 #include "Engine/Texture2D.h"
 
 namespace
@@ -7,6 +7,8 @@ namespace
 struct FGarden46
 {
     bool ReplacedSprays=false;
+    const FSurveyRoads* Paving52=nullptr;
+    int32 Grounded52=0,Shifted52=0;
 
     FGarden46(AActor* Owner,bool Enabled) : Site(Owner)
     {
@@ -25,7 +27,7 @@ struct FGarden46
         Mats[2]=UMaterialInstanceDynamic::Create(Blade,Site);
     }
 
-    bool Prepare(const FString& Name,const FString& Material,const TArray<FVector>& P,
+    bool Prepare(const FString& Name,const FString& Material,TArray<FVector>& P,
                  const RValue& M,UMaterialInstanceDynamic*& Shader)
     {
         Mode=EPart::None;
@@ -139,6 +141,15 @@ struct FGarden46
                 Twig(C,FVector(FMath::Cos(T),FMath::Sin(T),.5).GetSafeNormal(),Radius,Color,Rand,Floor);
             }
     }
+    // Street infill uses the same tapered, bark-textured sections as the
+    // original crowns. A caller supplies collision for the lower stem.
+    bool Limb52(FVector A,FVector B,double Radius,double Tip,double BendAmount,FRandomStream& Rand)
+    {
+        if(!Mats[3])return false;
+        Wood(Bend(A,B,BendAmount,Rand),Radius,Tip,Radius>8.?10:Radius>2.?6:4,Radius>8.?5:3);
+        return true;
+    }
+
     void Finish()
     {
         if(!Mats[0])return;
@@ -165,6 +176,25 @@ private:
     int32 RootTips=0,Interior=0,Forks=0;
     TMap<FIntVector,FProcMeshSection> Sections;
     int32 Trees=0,Buds=0,Sprigs=0,Leaves=0,Retired=0,Fans=0,Shoots=0,Border=0,Batches=0,Triangles=0;
+
+    // Anchor positions are in district centimetres. Verify against the original
+    // rings before applying any offset, then use one vector for stem collision,
+    // curved wood and crown anchors. The two hospital elms originally sat on
+    // the asphalt. A plane at the campus edge had inherited the raised pad Z.
+    FVector PlantOffset52(FVector Base) const
+    {
+        if(!Paving52)return FVector::ZeroVector;
+        const bool Front=Base.X>-16400.&&Base.X< -16200.&&Base.Y>15400.&&Base.Y<27500.;
+        const bool East=(Base.X>-20000.&&Base.X< -10000.&&Base.Y>14250.&&Base.Y<14350.)||
+                        (Base.X> -9600.&&Base.X< -8200.&&Base.Y>15400.&&Base.Y<15700.);
+        const bool South=FVector::DistSquared2D(Base,FVector(-17369.6,18724.2,0.))<1.||
+                         FVector::DistSquared2D(Base,FVector(-17357.,19656.7,0.))<1.;
+        const bool Campus=FVector::DistSquared2D(Base,FVector(-16231.7,10737.5,0.))<1.;
+        if(!Front&&!East&&!South&&!Campus)return FVector::ZeroVector;
+        const double N=South?-17525.:Campus?-16294.:Base.X;
+        const double Rise=Campus?4.5:9.;
+        return FVector(N-Base.X,0.,Paving52->Height(N,Base.Y)+Rise-Base.Z);
+    }
 
     static bool Verify(const TArray<FVector>& P,const RValue& List,const RValue& Anchors)
     {
@@ -461,14 +491,24 @@ private:
         TArray<FPath> Curves;
         for(const auto& Tree:Metadata->GetArray())
         {
-            const FVector Base=ToWorld(Number(Tree,"x"),Number(Tree,"y"),Number(Tree,"z"));
+            const FVector Original=ToWorld(Number(Tree,"x"),Number(Tree,"y"),Number(Tree,"z"));
+            const FVector Translation=PlantOffset52(Original);
+            const FVector Base=Original+Translation;
             const int32 Lod=Tree["lod"].GetInt();
             const int32 Leader=Lod==2?5:0;
             const int32 Count=Lengths[Lod];
+            if(!Translation.IsZero())
+            {
+                for(int32 J=0;J<Count;++J)
+                {
+                    Segments[Start+J].A+=Translation;
+                    Segments[Start+J].B+=Translation;
+                }
+            }
             const double H=Number(Tree,"height")*100.;
             const bool Mature=H>1280. && Field(Tree,"species")!=TEXT("columnar");
             const bool Quad=FMath::Abs(Base.X)<12400. && FMath::Abs(Base.Y)<10000.;
-            const int32 Detail=Mature && Quad?(Lod==2?2:1):0;
+            const int32 Detail=Mature && Quad?(Lod==2?2:1):Translation.IsZero()?0:1;
             if(Detail)++Interior;
             const FLinearColor Dye=FLinearColor::FromSRGBColor(FColor(79,104,58));
             FRandomStream Rand(int32(Tree["seed"].GetUint())^4617);
@@ -522,7 +562,7 @@ private:
         return true;
     }
 
-    void MakeCrowns(const TArray<FVector>& P,const RValue& List,const RValue& Anchors)
+    void MakeCrowns(TArray<FVector>& P,const RValue& List,const RValue& Anchors)
     {
         // Foliage colors in sRGB, blended in linear light. Keep the warmer
         // canopy lobes coherent rather than randomizing individual leaves.
@@ -533,8 +573,16 @@ private:
         for(const auto& Tree:List.GetArray())
         {
             const int32 Lod=Tree["lod"].GetInt(),N=Sides[Lod];
-            const FVector Base=ToWorld(Number(Tree,"x"),Number(Tree,"y"),Number(Tree,"z"));
+            const FVector Original=ToWorld(Number(Tree,"x"),Number(Tree,"y"),Number(Tree,"z"));
+            const FVector Translation=PlantOffset52(Original);
+            const FVector Base=Original+Translation;
             const int32 Start=Stem.Num();
+            if(!Translation.IsZero())
+            {
+                for(int32 J=0;J<2*N;++J)P[Start+J]+=Translation;
+                ++Grounded52;
+                if(Translation.X!=0.)++Shifted52;
+            }
             const double Circumference=2.*UE_DOUBLE_PI*FVector::Dist2D(P[Start],Base);
             const double Repeats=FMath::Max(1.,FMath::RoundToDouble(Circumference/140.));
             FRandomStream Rand(int32(Tree["seed"].GetUint()));
@@ -552,22 +600,23 @@ private:
             for(int32 K=0;K<Count;++K)
             {
                 const auto& A=Anchors[First+K];
-                const FVector C=ToWorld(A[0].GetDouble(),A[1].GetDouble(),A[2].GetDouble());
+                const FVector C=ToWorld(A[0].GetDouble(),A[1].GetDouble(),A[2].GetDouble())+Translation;
                 const double R=A[3].GetDouble()*100.;
                 const int32 Tone=FMath::Clamp(A[4].GetInt(),0,6);
                 const auto Warm=FLinearColor::FromSRGBColor(Colors[Tone]);
                 const auto Green=FLinearColor::FromSRGBColor(Colors[K%3]);
                 const float Season=.54f+.29f*float(FMath::Sin(double(K*7+First)));
                 const FLinearColor Dye=Green+(Warm-Green)*Season;
-                const int32 CountFans=Lod==2?11:Lod==1?9:7;
+                const bool Close=Lod==2||!Translation.IsZero();
+                const int32 CountFans=Close?11:Lod==1?9:7;
                 const double Angle=Rand.FRand()*2.*UE_DOUBLE_PI;
                 for(int32 I=0;I<CountFans;++I)
                 {
                     const double Z=2.*(I+.5)/CountFans-1.;
                     const double Az=Angle+I*2.39996+Rand.FRandRange(-.24f,.24f);
-                    Fan(C,R,Floor,Az,Z,Id,Lod==2,Dye,Rand);
+                    Fan(C,R,Floor,Az,Z,Id,Close,Dye,Rand);
                 }
-                if(Lod==2)
+                if(Close)
                 {
                     FVector Ray=(C-Base).GetSafeNormal2D();
                     if(Ray.IsNearlyZero())Ray=FVector::ForwardVector;

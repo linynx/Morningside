@@ -28,7 +28,7 @@ def verify_signals(data):
     waiting, released, passed = set(), set(), set()
     count = 0
     for action, street, car, sign, pos, phase, lane in re.findall(
-        r"Traffic51 (pass|stop|go) st=(\d+) J=(\d+) S=(-?1) N=(-?[\d.]+) phase=([\d.]+) lane=(\w+)", data
+        r"Traffic51 (pass|stop|go) st=(11[67]) J=(\d+) S=(-?1) N=(-?[\d.]+) phase=([\d.]+) lane=(\w+)", data
     ):
         key, t = (street, sign, lane, car), float(phase)
         if abs(float(pos) - marks[street, sign]) > 1:

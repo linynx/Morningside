@@ -261,7 +261,7 @@ void AVisitor::CheckClock39(int32 F,APlayerController* PC){
     if(F==Start+Len)Key39(PC,Key,false);
  };
  if(F==-9){Game->Hour39=18.41;Run39=false;Start37(6);}
- if(F==0){Mark39=Game->Hour39;Verify(Game->Fittings39.Num()>=400&&Game->Windows39>3800&&Game->Colors39>8000&&Head39.Num()==18&&Beams39.Num()==36,TEXT("loaded"));}
+ if(F==0){Mark39=Game->Hour39;Verify(Game->Fittings39.Num()>=400&&Game->Windows39>3800&&Game->Colors39>8000&&Head39.Num()==(Game->Hospital52!=INDEX_NONE?19:18)&&Beams39.Num()==2*Head39.Num(),TEXT("loaded"));}
  Tap(2,EKeys::Slash);Tap(38,EKeys::Slash);
  if(F==41){Verify(!Run39&&Game->Hour39-Mark39>.015,TEXT("elapsed"));Mark39=Game->Hour39;}
  if(F==53)Verify(FMath::Abs(Game->Hour39-Mark39)<1.e-8,TEXT("steady"));

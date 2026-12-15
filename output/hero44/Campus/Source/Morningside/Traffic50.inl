@@ -152,6 +152,23 @@ struct FBroadway50
         Gate.Red=Gate.Street!=0&&MustStop(Phase,Gate.Gap,U.Speed,U.Committed);
         return Gate;
     }
+    static FGate51 Approach52(FUnit& U,double Coord,bool East,double Phase)
+    {
+        // One circuit turns left from W114. The return lane of the other
+        // runs south. Their green intervals are [32,56) and [0,28).
+        const double Dir=East?1.:-1.;
+        const double Center=East?11438.-273.:-15633.+273.;
+        const double Gap=(Center-Coord)*Dir;
+        FGate51 G;
+        if(Gap>=-.0001)G={114,Dir,Center,FMath::Max(0.,Gap),false};
+        if(U.Approach!=G.Street){U.Held=U.Committed=false;U.Approach=G.Street;}
+        if(G.Street)
+        {
+            const double Time=East?(Phase>=32.?Phase-28.:Phase+32.):Phase;
+            G.Red=MustStop(Time,G.Gap,U.Speed,U.Committed);
+        }
+        return G;
+    }
     // The speed envelope tapers to a standstill on the stop bar or at
     // the tail of a queue, with acceleration bounded on the restart.
     static double Move51(double Before,double Free,double Gap,double Step,double& Speed)

@@ -135,6 +135,14 @@
       "bytes": 24718624,
       "sha256": "06b9dc384f593dbea5bbcbc7c837d96e4d45872f8f23f4747a0aa38c79e48013"
     },
+    "Amsterdam52": {
+      "paths": [
+        "output/hero44/Campus/Content/Amsterdam52"
+      ],
+      "count": 3,
+      "bytes": 3322850,
+      "sha256": "a6cd911aab83f6205d153bfbabbda971401c74dad456f66b6a01d66eb298e220"
+    },
     "editable": {
       "paths": [
         "output/hero44/Studio/Content/Hero/MC_Lin.uasset"

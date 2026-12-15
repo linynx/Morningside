@@ -42,9 +42,10 @@ void AVisitor::Prove49(float Dt,int32 F)
     };
     if(!Game->Rail48||!HeroBody42||!PC)return Finish(TEXT("world"));
     #include "Drive50.inl"
-    if(!GetActorEnableCollision())return Finish(TEXT("collision"));
+    if(!GetActorEnableCollision()&&!FParse::Param(FCommandLine::Get(),TEXT("Car52")))return Finish(TEXT("collision"));
     #include "View50.inl"
     #include "View51.inl"
+    #include "View52.inl"
     if(Head)
     {
         struct FShot{const TCHAR* Name;FVector At,Look;float Lens;};
@@ -117,6 +118,7 @@ void AVisitor::Prove49(float Dt,int32 F)
     const int Age=F-T.Since;
     #include "Crossing50.inl"
     #include "Walk51.inl"
+    #include "Walk52.inl"
     #include "Rest50.inl"
     if(F>13600||Age>4100||P.Z<-570)return Finish(TEXT("bounds"));
     switch(T.Stage)

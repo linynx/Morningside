@@ -5,9 +5,9 @@ struct FPaving50
     TArray<uint8> Rows;
     UMaterialInterface* Shader=nullptr;
     int Removed=0,Facades=0;
-    bool Load()
+    bool Load(const TCHAR* Packet=TEXT("Broadway50/Avenue50.bin"))
     {
-        if(!FFileHelper::LoadFileToArray(Rows,*(FPaths::ProjectContentDir()/TEXT("Broadway50/Avenue50.bin"))))return false;
+        if(!FFileHelper::LoadFileToArray(Rows,*(FPaths::ProjectContentDir()/Packet)))return false;
         uint32 Count=0;
         if(Rows.Num()<8||FMemory::Memcmp(Rows.GetData(),"AV50",4))return false;
         FMemory::Memcpy(&Count,Rows.GetData()+4,4);
@@ -24,7 +24,7 @@ struct FPaving50
         if(In)++Removed;
         return In;
     }
-    void Make(AActor* Site,FOpening& Cut)
+    void Make(AActor* Site,FOpening& Cut,const TCHAR* Area=TEXT("Broadway50"))
     {
         FProcMeshSection Deck,Paint;
         auto Emit=[&](FProcMeshSection& Q,bool Solid)
@@ -77,6 +77,6 @@ struct FPaving50
             if(Solid)Cut.Clip(Q);
         }
         Emit(Deck,true); Emit(Paint,false);
-        UE_LOG(LogTemp,Display,TEXT("Broadway50 grade=%d fronts=%d new=%d"),Removed,Facades,(Rows.Num()-8)/60);
+        UE_LOG(LogTemp,Display,TEXT("%s grade=%d fronts=%d new=%d"),Area,Removed,Facades,(Rows.Num()-8)/60);
     }
 };

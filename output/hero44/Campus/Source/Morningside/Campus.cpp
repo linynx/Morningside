@@ -71,6 +71,7 @@ void ACampusGameMode::UpdateRail48(double Dt,const FVector& Feet,bool OnFoot)
         Rider49=Rail48->Rider;
         Rail48->SignalFaces.Tick(GetWorld()->GetTimeSeconds());
         Rail48->SignalFaces51.Tick(GetWorld()->GetTimeSeconds());
+        if(Hospital52!=INDEX_NONE)Rail48->SignalFaces52.Tick(GetWorld()->GetTimeSeconds());
     }
     Wait49=false;
 }
@@ -148,6 +149,7 @@ void ACampusGameMode::InitGame(const FString& MapName, const FString& Options, F
     FParse::Value(FCommandLine::Get(), TEXT("CampusSpawn="), FirstPlace);
     if(Metro48!=INDEX_NONE&&FParse::Param(FCommandLine::Get(),TEXT("Subway48")))FirstPlace=Metro48;
     if(Metro49!=INDEX_NONE&&FParse::Param(FCommandLine::Get(),TEXT("Cathedral49")))FirstPlace=Metro49;
+    if(Hospital52!=INDEX_NONE&&FParse::Param(FCommandLine::Get(),TEXT("Hospital52")))FirstPlace=Hospital52;
     if (!Places.IsValidIndex(FirstPlace)) FirstPlace = 0;
     const FDestination& S = Places[FirstPlace];
     Start = GetWorld()->SpawnActor<APlayerStart>(S.Feet + FVector(0, 0, 92), FRotator(0, S.Yaw, 0));
@@ -497,9 +499,18 @@ bool ACampusGameMode::ImportScene(const FString& File)
         RailMat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Station48/M_Station48.M_Station48"));
     Station48::FBuilder Rail(Site,RailMat);
     const bool Subway=RailMat&&Rail.LoadType();
+    const bool Write52=FParse::Param(FCommandLine::Get(),TEXT("WriteStreet52"));
     Station48::FPaving50 Avenue;
     int NorthFaces=0,SouthFaces=0;
     const bool Broadway=Subway&&Avenue.Load();
+    Station48::FStreet52 West114;
+    const bool Amsterdam52=Broadway&&!FParse::Param(FCommandLine::Get(),TEXT("Classic52"));
+    if(Amsterdam52&&(!West114.Load()||!District.Correct114()))
+    {
+        UE_LOG(LogTemp,Error,TEXT("Amsterdam52 missing or incompatible grade and building records"));
+        return false;
+    }
+    if(Amsterdam52)Garden.Paving52=&District;
     for (const auto& M : Doc["meshes"].GetArray())
     {
         if (!M.IsObject() || !M.HasMember("vertices") || !M.HasMember("indices") ||
@@ -523,6 +534,9 @@ bool ACampusGameMode::ImportScene(const FString& File)
         }
         const bool bSolid = (M.HasMember("collision") && M["collision"].IsBool() && M["collision"].GetBool())
             || (District.Enabled() && Mat==TEXT("District glazing") && !ObjectName.EndsWith(TEXT("Entry glass")));
+        const auto* Remove52=Amsterdam52&&ObjectName==TEXT("District • Blocks / 0,-1")
+            ? West114.Cuts.Find(Station48::FStreet52::Key(Mat,bSolid)):nullptr;
+        if(Remove52&&Remove52->Num!=int(I.Size()/3))return false;
         const bool Plaza45=!bSolid&&ObjectName==TEXT("Ground • Low Plaza") &&
             (Mat==TEXT("Path")||Mat==TEXT("Pavers"));
         const bool Terrace45=bSolid&&ObjectName==TEXT("Ground • Terraces")&&Mat==TEXT("CutStone");
@@ -533,6 +547,14 @@ bool ACampusGameMode::ImportScene(const FString& File)
             Positions.Add(ToWorld(V[J].GetDouble(), V[J+1].GetDouble(), V[J+2].GetDouble()));
         }
 
+        // The west edge of the legacy East Campus pad crossed the public
+        // sidewalk on Amsterdam. Pull it behind the hospital wall. The
+        // adjacent district cells use the corrected 115th Street grid.
+        if(Amsterdam52&&ObjectName==TEXT("Ground • Terraces")&&Mat==TEXT("Sidewalk")&&bSolid)
+            for(auto& Point52:Positions)
+                if(FMath::Abs(Point52.Y-14400.)<.2&&
+                   (FMath::Abs(Point52.X+13200.)<.2||FMath::Abs(Point52.X+9600.)<.2))
+                    Point52.Y=15800.;
         if(Dial.Select(ObjectName,Mat,bSolid,Shader))continue;
         FieldLayout.Select(ObjectName,Mat,Positions);
         Turf.Consider(ObjectName,Mat,Positions,M,bSolid);
@@ -651,6 +673,8 @@ bool ACampusGameMode::ImportScene(const FString& File)
                 if (!I[J+K].IsInt() || !Positions.IsValidIndex(I[J+K].GetInt())) return false;
             const FVector A=Positions[I[J].GetInt()];
             FVector B=Positions[I[J+1].GetInt()], C=Positions[I[J+2].GetInt()];
+            if(Remove52&&Remove52->Drop[J/3]){++West114.Hidden;continue;}
+            if(Amsterdam52&&Grade38&&West114.Inside((A+B+C)/3.))continue;
             const bool Flip=Stringer && ReverseStringer46(A,B,C);
             if(Flip){Swap(B,C);++StringerCount46;}
             if(Grade38&&FSurveyRoads::Park38((A.X+B.X+C.X)/3.,(A.Y+B.Y+C.Y)/3.)){++Retired38;continue;}
@@ -810,6 +834,9 @@ bool ACampusGameMode::ImportScene(const FString& File)
     {
         Rail.StaticOffset=-Station48::Origin;
         Station48::Mall50(Rail,District,Garden,Doc["district"],MallSeats50);
+        if(Write52)Rail.Batch52=1;
+        if(Amsterdam52)Station48::Trees52(Rail,District,Garden);
+        Rail.Batch52=-1;
         Station48::Students51::Gate(Rail,District,Garden);
         Station48::Furniture50(Rail,District);
         Rail.Flush();
@@ -890,8 +917,26 @@ bool ACampusGameMode::ImportScene(const FString& File)
             Station48::WestBank51(Rail,District,ViewGlass);
             Rail.Flush();
             UE_LOG(LogTemp,Display,TEXT("College51 removed north=%d south=%d"),NorthFaces,SouthFaces);
+            if(Amsterdam52)
+            {
+                if(West114.Hidden!=West114.Target)return false;
+                West114.Street.Make(Site,SubwayCuts,TEXT("Amsterdam52"));
+                const int Count52=Rail.Triangles;
+                if(Write52)Rail.Batch52=2;
+                Station48::Babcock52::Build(Rail,District);
+                if(Write52)Rail.Batch52=3;
+                Station48::South52(Rail,District);
+                Rail.Batch52=-1;
+                Rail.Flush();
+                UE_LOG(LogTemp,Display,TEXT("Hospital52 retired=%d faces=%d grade144=%.1f"),
+                    West114.Hidden,Rail.Triangles-Count52,District.Height(-16500,14400));
+            }
             Station48::Signals50(Rail,District,this,Rail48->SignalFaces);
             Station48::Signals51(Rail,District,this,Rail48->SignalFaces51);
+            if(Write52)Rail.Batch52=4;
+            if(Amsterdam52)Station48::Signals52(Rail,District,this,Rail48->SignalFaces52);
+            Rail.Batch52=-1;
+            Rail.SaveStreet52();
             if(Places.IsValidIndex(6)&&Places[6].Name==TEXT("Broadway"))
             {
                 Places[6].Feet=FVector(4450.,-12260.,District.Height(4450.,-12260.)+9.);
@@ -918,9 +963,17 @@ bool ACampusGameMode::ImportScene(const FString& File)
             Direct.Feet.Z=District.Height(Direct.Feet.X,Direct.Feet.Y);Direct.Yaw=-7.;
         }
     }
+    if(Amsterdam52)
+    {
+        Hospital52=Places.Num();
+        auto& Entry=Places.AddDefaulted_GetRef();
+        Entry.Name=TEXT("Mount Sinai Morningside   /   W 114 St");
+        Entry.Feet={-15320.,14555.,District.Height(-15320.,14555.)+10.};
+        Entry.Yaw=147.;
+    }
     if(!Glen38())return false;
     if (District.Enabled() && (!Doc.HasMember("district") ||
-        !AddDistrictDetails(Site,Doc["district"],District,Materials,this,Broadway))) return false;
+        !AddDistrictDetails(Site,Doc["district"],District,Materials,this,Broadway,Amsterdam52))) return false;
     UE_LOG(LogTemp,Display,TEXT("113th geometry %d hardware triangles, %d glass triangles, %d hidden arc triangles, %d baked samples"),
         Metal36,Pane36,Gap36,SurveyValues36);
     CaptureReflections(Site, Windows);

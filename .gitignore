@@ -7,6 +7,7 @@
 !/uv.lock
 !/Play Hero.command
 !/116 St.command
+!/114 St.command
 !/110 St.command
 !/check_source.py
 !/src/
@@ -164,6 +165,12 @@
 !/output/hero44/campus51.py
 !/output/hero44/check51.py
 !/output/hero44/college51.command
+!/output/hero44/avenue52.py
+!/output/hero44/export52.py
+!/output/hero44/retire52.py
+!/output/hero44/survey52.py
+!/output/hero44/check52.py
+!/output/hero44/amsterdam52.command
 !/output/hero44/manifest.json
 !/output/hero44/study.py
 !/output/hero44/create.py
@@ -236,6 +243,9 @@
 !/output/college51/
 /output/college51/*
 !/output/college51/index.html
+!/output/sinai52/
+/output/sinai52/*
+!/output/sinai52/index.html
 
 **/.env*
 **/.DS_Store

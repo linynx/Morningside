@@ -36,6 +36,33 @@ uv run --frozen python -B output/hero44/assets.py --check
 
 用 WASD 移动，按住 Shift 跑步。Tab 切换人物近景，V 切换视角，M 打开地图。按 P 到车辆旁，T 上下车，驾驶时用空格刹车。
 
+## 沿 114 街穿过西奈山医院双连桥
+
+[在线走到 114 街](https://morningside-after-rain.linyx1022.chatgpt.site/?view=sinai) · [UE 同机位对照](https://morningside-after-rain.linyx1022.chatgpt.site/amsterdam/#compare) · [网页版 116 街地铁](https://morningside-after-rain.linyx1022.chatgpt.site/line/)
+
+本机双击 [114 St.command](114%20St.command) 或步行时按分号键。沿北侧人行道向东，从带有医院标志的连桥下穿过，经过 419 号门厅和第二座玻璃连桥。440 号门诊入口在街对面。往东走到蓝色汽车旁，按 T 上车，W 前进，空格刹车。车门被树池或路沿挡住时，先移到空处，停稳后再按 T。可用[本机图集](output/sinai52/index.html)核对路口、步行和驾驶过程。
+
+网页用同一批建筑几何、道路和树池数据。按 M 搜索「医院」可选两处门厅、路口或路边车。网页人物、动作、材质、灯光、车流和信号周期由浏览器自己的引擎处理。网页看不到完整 UE 画面时，可在图集里拖动分割线对比 21 个固定机位。
+
+### 位置、资料与限制
+
+- 门厅参考[院方地址](https://www.mountsinai.org/locations/morningside/your-visit/locations)、[门诊中心](https://www.mountsinai.org/care/infusion-therapy/locations)及 OpenStreetMap 贡献者标注的 [419](https://www.openstreetmap.org/node/2796616477) 和 [440](https://www.openstreetmap.org/node/2764229398) 入口。440 号门厅向模型墙线对齐，位置与地图节点相差约 0.9 米。
+- 六个旧建筑轮廓按 NYC 编号匹配后替换。街墙退台和开窗参考[历史建筑登记文件](https://npgallery.nps.gov/pdfhost/docs/NRHP/Text/100003934.pdf)和[双桥照片](https://www.enr.com/ext/resources/Issues/NewYork_Issues/2018/10-Oct/01-Oct/FIRST_4a_IMAGE-1_MSSL_Exterior.jpg?height=418&t=1538001013&width=800)。屋顶、连桥与坡面参考 [2017 年激光雷达点云](https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9306/20170504_992232.copc.laz)。路面依据 [纽约市道路边界](https://data.cityofnewyork.us/d/i36f-5ih7)和 [2024 年航片](https://tiles.arcgis.com/tiles/yG5s3afENB5iO9fj/arcgis/rest/services/NYC_Orthos_2024/MapServer/tile/20/393888/308859)。
+- 建筑只开放街道侧，门厅与连桥内部不可进入。玻璃、涂装、立面窗距、细部高度和交通灯时间含估计。点云与原始地面使用同一时期的数据，二者的一致性不能代表实地误差。四条斑马线、树池和路缘通过游戏碰撞检查，未逐层测绘医院。
+
+### 复核与导出
+
+```sh
+# 在已有资源的 Mac 上重跑步行、驾驶和新旧场景
+bash output/hero44/amsterdam52.command
+# 核验已有的日志、图像、相机参数和数据包
+bash output/hero44/amsterdam52.command --verify-only
+# 仅导出医院外壳、连桥、交通灯、树池围边及其碰撞
+uv run --frozen python -B output/hero44/export52.py output/sinai52/sinai52.bin
+```
+
+[点云核对](output/hero44/survey52.py)、[旧楼逐面匹配](output/hero44/retire52.py)和[道路生成](output/hero44/avenue52.py)脚本使用本地资料目录。运行 views 测试时，WriteStreet52 开关把模型面写入 Campus/Saved/Street52.raw，供导出工具读取。人物、车辆、游戏包、实机图和原始地理数据均留在各自的资源库中。
+
 ## 从 116 街地铁口回校园
 
 双击 [116 St.command](116%20St.command)，或在步行时按 L，来到 Broadway 东侧的哥大站。下楼进站后，按 Downtown 标识走到西侧站台，可以搭 1 号线去 110 街。在[本机实机图集](output/college51/index.html)里可以看站厅、乘车过程和出站后的两条步行路线。选择「同机位对照」可拖动滑杆查看 12 处街景的变化。仓库只保存查看器和生成脚本。

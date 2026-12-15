@@ -329,6 +329,25 @@ void AVisitor::Fleet36()
     UE_LOG(LogTemp,Display,TEXT("Traffic50 legacy=%d through=%d parked=%d meshes=%d triangles=%d road=%d/%d"),
         Service.Legacy,2*FBroadway50::PerWay,Service.Parked,Service.Units.Num(),Service.Tris,Samples-Missed,Samples);
     if(bTesting&&Missed)++TestFailures;
+    if(Game->Hospital52!=INDEX_NONE)
+    {
+        // Keep both doorways and their drop-offs clear. Reserve a rigged
+        // car on the north curb just beyond the glazed bridge.
+        const int Prior=Service.Parked;
+        for(const auto Point:{FVector2D(-16567,15242),FVector2D(-16584,15910),
+                              FVector2D(-17259,15420),FVector2D(-17257,18125),
+                              FVector2D(-17258,20331),FVector2D(-17258,21020),
+                              FVector2D(-16568,21300),FVector2D(-16562,22048),
+                              FVector2D(-16562,22735),FVector2D(-17248,23675)})
+        {
+            const FVector At(Point,0.);
+            if(!Roads.Room(At,90.)||!TrafficClear(-1,At,90.))continue;
+            const int Seq=Cars.Num()+23;
+            Equip(Spawn(Roads.Pose(At,90.)),Seq,true);
+        }
+        Spaces.Add(FSpace36{186.60f,-165.81f,90.f,0,0x293f58});
+        UE_LOG(LogTemp,Display,TEXT("Fleet52 standing=%d driveable=%d"),Service.Parked-Prior,Spaces.Num());
+    }
     FirstCar36=Cars.Num();
     int32 Tris36=0,Safe36=0;
     for(const auto& S:Spaces)
@@ -451,7 +470,7 @@ void AVisitor::Fleet36()
     }
     UE_LOG(LogTemp,Display,TEXT("113th fleet %d cars, %d triangles, %d clear, %d independent wheels"),
         Cars.Num()-FirstCar36,Tris36,Safe36,Wheels36.Num());
-    if(bTesting && Safe36!=18)TestFailures++;
+    if(bTesting && Safe36!=Spaces.Num())TestFailures++;
 }
 
 int32 AVisitor::Near36()const
@@ -659,7 +678,8 @@ void AVisitor::Cast36()
     }
     Stroll36=Data;
     CrowdSize36=Data->Crowd.Num();
-    if(Game->Rail48&&FParse::Param(FCommandLine::Get(),TEXT("Walk51")))
+    const bool Audit52=Game->Hospital52!=INDEX_NONE&&FParse::Param(FCommandLine::Get(),TEXT("Walk52"));
+    if(Game->Rail48&&(Audit52||FParse::Param(FCommandLine::Get(),TEXT("Walk51"))))
     {
         // Probe the four centre lines against the loaded collision world.
         Data->Survey51=true;
@@ -669,7 +689,8 @@ void AVisitor::Cast36()
         if(Broadway50)
             for(int32 J=1;J<=Broadway50->Legacy+2*FBroadway50::PerWay;++J)
                 Params.AddIgnoredActor(Cars[J].Get());
-        for(int32 K=Data->Routes.Num()-4;K<Data->Routes.Num();++K)
+        const int32 End51=Data->Routes.Num()-(Game->Hospital52!=INDEX_NONE?3:0);
+        for(int32 K=Audit52?End51:End51-4;K<(Audit52?Data->Routes.Num():End51);++K)
         {
             int Bad=0,Missing=0;
             double Drop=0.;
@@ -725,7 +746,8 @@ void AVisitor::MoveCast36(float Dt)
             (Gap<0?-1.:1.)*(76.-FMath::Abs(Gap))*FMath::Clamp((180.-Distance)/95.,0.,1.) :0.;
         Person.Yield=FMath::FInterpTo(Person.Yield,Out,Dt,8.);
         const bool Gates51=Foot.X> -9900.&&Foot.X<11400.&&Foot.Y< -11950.;
-        const bool AtMarket=(Foot.X< -42400.&&Foot.Y< -9200.)||Gates51;
+        const bool Clinic52=Game->Hospital52!=INDEX_NONE&&Foot.X>-21800.&&Foot.X< -15500.&&Foot.Y>14200.&&Foot.Y<23000.;
+        const bool AtMarket=Clinic52||(Foot.X< -42400.&&Foot.Y< -9200.)||Gates51;
         if(AtMarket)Person.Yield=FMath::Clamp(Person.Yield,-30.,30.);
         Foot+=Side36*Person.Yield;
         Foot.Z=FStroll36::StreetHeight51(Game->District,Foot.X,Foot.Y)+1.4;
@@ -1029,28 +1051,33 @@ void AVisitor::UpdateTraffic(float Dt)
                 const bool LongLoop=Road.Count==17||Road.Count==16;
                 double Advance=Free*Step,Speed=Free;
                 FBroadway50::FGate51 Gate;
+                double TravelAxis=Current.X;
                 if(Broadway50&&LongLoop)
                 {
                     auto& Unit=Broadway50->Units[J-1];
                     if(Unit.Glow<0.)Unit.Speed=Free;
-                    // The return straight on Amsterdam and the turns do
-                    // not share the Broadway lights. Follow the leader by
-                    // arc length even while it rounds the next corner.
+                    // Project distance to the nearest controlled intersection
+                    // along the current straight. Follow by arc length in bends.
                     const double Lane=Road.Count==17?-13450.:-14735.;
                     const double Dir=FMath::Abs(Current.Y-Lane)<.01?(Road.Count==17?1.:-1.):0.;
-                    Gate=FBroadway50::Signal51(Unit,Current.X,Dir,Phase50,true);
+                    const bool East52=Game->Hospital52!=INDEX_NONE&&Road.Count==16&&FMath::Abs(Current.X+16800.)<.01&&Current.Y>5000.;
+                    const bool Down52=Game->Hospital52!=INDEX_NONE&&Road.Count==17&&FMath::Abs(Current.Y-12680.)<.01&&Current.X< -8000.;
+                    if(East52)TravelAxis=Current.Y;
+                    Gate=East52||Down52?FBroadway50::Approach52(Unit,TravelAxis,East52,Phase50)
+                        :FBroadway50::Signal51(Unit,Current.X,Dir,Phase50,true);
                     const double Length=Road.Length();
                     const int32 Leader=J-1-I+(I+1)%Road.Count;
                     double Ahead=FMath::Fmod(Odometers[Leader]-S,Length);
                     if(Ahead<0.)Ahead+=Length;
                     double Gap=FMath::Max(0.,Ahead-673.);
                     if(Gate.Red)Gap=FMath::Min(Gap,Gate.Gap);
-                    if(Dir!=0.)
+                    if(Dir!=0.||East52||Down52)
                     {
                         auto Yield=[&](const FVector& At,double Buffer,double Width)
                         {
-                            const double Along=(At.X-Current.X)*Dir;
-                            if(Along>0.&&Along<2600.&&FMath::Abs(At.Y-Current.Y)<Width&&FMath::Abs(At.Z-Current.Z)<215.)
+                            const double Along=East52?At.Y-Current.Y:(At.X-Current.X)*(Down52?-1.:Dir);
+                            const double Side52=East52?At.X-Current.X:At.Y-Current.Y;
+                            if(Along>0.&&Along<2600.&&FMath::Abs(Side52)<Width&&FMath::Abs(At.Z-Current.Z)<215.)
                                 Gap=FMath::Min(Gap,FMath::Max(0.,Along-Buffer));
                         };
                         if(!bDriving&&!bDrone)Yield(GetActorLocation(),449.,183.);
@@ -1090,7 +1117,7 @@ void AVisitor::UpdateTraffic(float Dt)
                     const double Turn=FMath::DegreesToRadians(FMath::FindDeltaAngleDegrees(
                         Cars[J]->GetActorRotation().Yaw,Next.Rotator().Yaw));
                     const double Steer=Advance>0.?FMath::Atan(291.*Turn/Advance):0.;
-                    Broadway50->Report51(Vehicle,Gate,J,Current.X,Phase50,Advance,Speed,true);
+                    Broadway50->Report51(Vehicle,Gate,J,TravelAxis,Phase50,Advance,Speed,true);
                     Broadway50->Animate(Vehicle,Game->District,Next,Advance,Steer,Game->Lit39,
                         Speed<5.||Speed<Vehicle.Speed-.1,FVector::DistSquared(P,GetActorLocation())<15000.*15000.);
                     Vehicle.Speed=Speed;
